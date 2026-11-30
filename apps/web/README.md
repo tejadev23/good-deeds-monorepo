@@ -2,11 +2,15 @@
 
 The Good Deeds web app (Next.js 16, React 19, Tailwind v4).
 
-**Current state:** this is the prototype UI moved in unchanged. It still runs on the in-browser mock
-services in `src/services/mock` with demo data. Phase 2 replaces those with an `api` implementation of
-`src/services/contracts.ts` that calls `apps/api`, signs in with Firebase Auth and uploads photos to
-Firebase Storage. The demo data and demo accounts are removed at that point.
+It talks only to `apps/api` (`NEXT_PUBLIC_API_URL`), signs people in with Firebase Auth (the local
+emulator in development) and uploads photos straight to Cloudinary with a signature from the API.
+
+- `src/services/contracts.ts` — the data-access interfaces; `src/services/api/` implements them.
+- `src/store/` — Zustand stores: deeds and people cached by id, cursor-paginated lists, session.
+- `src/hooks/` — business logic used by components.
 
 ```bash
 pnpm --filter @repo/web dev     # http://localhost:3100
 ```
+
+See the root README for env variables and running the API and emulator.

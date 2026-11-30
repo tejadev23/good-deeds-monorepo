@@ -47,7 +47,7 @@ Read `CLAUDE.md` first (conventions) and `docs/api.md` (current endpoints).
 
 ### 5. Dev experience
 - [x] `pnpm db:seed` — dev-only script that creates a few emulator users + deeds so local testing isn't empty. Never runs in production.
-- [ ] README: how to run all three (db, emulators, dev) and the new env vars for web.
+- [x] README: how to run all three (db, emulators, dev) and the new env vars for web.
 
 ## Done when
 - `pnpm typecheck`, `pnpm test`, `pnpm --filter @repo/web build` pass.
