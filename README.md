@@ -70,8 +70,8 @@ pnpm dev            # API on :4100, web on :3100
 ```
 
 Want something to look at? With the emulator running, `pnpm db:seed` adds four dev accounts with deeds,
-follows and comments (sign in as `seed_meera@seed.gooddeeds.test`, password `goodseed123`). It only ever
-runs against a local database and the emulator.
+follows and comments (sign in as `seed_meera@seed.gooddeeds.test`, password `goodseed123`), plus an admin,
+`admin@gmail.com` / `123456`. It only ever runs against a local database and the emulator.
 
 Signing up with email on the emulator doesn't send real email: the verification and password-reset links
 appear in the `pnpm emulators` terminal and in the emulator UI under **Authentication**. "Continue with

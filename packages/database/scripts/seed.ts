@@ -4,6 +4,8 @@
  * `pnpm db:seed` (needs `pnpm emulators` running). Safe to re-run: seed
  * accounts are reused and their deeds recreated.
  *
+ * Also creates an admin account (see ADMIN) for testing moderation.
+ *
  * Refuses to run in production, against a non-local database, or without the
  * Auth emulator — seed accounts must never exist in a real project.
  */
@@ -23,6 +25,9 @@ function assertSafe() {
   if (!["localhost", "127.0.0.1", "::1"].includes(host)) throw new Error(`db:seed only runs against a local database (got ${host}).`);
   if (!/^(localhost|127\.0\.0\.1)(:\d+)?$/.test(EMULATOR)) throw new Error("db:seed only creates accounts in the local Auth emulator.");
 }
+
+/** Easy-to-remember admin for local testing. Only ever exists in the Auth emulator. */
+const ADMIN = { email: "admin@gmail.com", password: "123456", username: "gd_admin", name: "Admin (dev)" };
 
 interface SeedPerson {
   username: string;
@@ -49,18 +54,20 @@ const DEEDS: { author: string; title: string; description: string; category: Cat
 ];
 
 /** Creates (or reuses) an emulator account and returns its uid. */
-async function emulatorAccount(email: string): Promise<string> {
+async function emulatorAccount(email: string, password = PASSWORD): Promise<string> {
   const base = `http://${EMULATOR}/identitytoolkit.googleapis.com/v1`;
   const call = (path: string) =>
     fetch(`${base}/${path}?key=seed`, {
       method: "POST",
       headers: { "content-type": "application/json" },
-      body: JSON.stringify({ email, password: PASSWORD, returnSecureToken: true }),
+      body: JSON.stringify({ email, password, returnSecureToken: true }),
     });
   let response = await call("accounts:signUp");
   if (!response.ok) response = await call("accounts:signInWithPassword");
   const body = (await response.json()) as { localId?: string; error?: { message: string } };
-  if (!body.localId) throw new Error(`Auth emulator: ${body.error?.message ?? response.status}`);
+  if (!body.localId) {
+    throw new Error(`Auth emulator (${email}): ${body.error?.message ?? response.status}. If it exists with another password, delete it in the emulator UI and re-run.`);
+  }
   return body.localId;
 }
 
@@ -83,6 +90,10 @@ async function main() {
       ids.set(person.username, user.id);
     }
     const seedIds = [...ids.values()];
+
+    const adminUid = await emulatorAccount(ADMIN.email, ADMIN.password);
+    const adminData = { email: ADMIN.email, username: ADMIN.username, name: ADMIN.name, role: "ADMIN" as const, onboardedAt: new Date() };
+    await db.user.upsert({ where: { firebaseUid: adminUid }, update: adminData, create: { ...adminData, firebaseUid: adminUid } });
 
     // Recreate the seed people's deeds and connections from scratch.
     await db.deed.deleteMany({ where: { authorId: { in: seedIds } } });
@@ -122,6 +133,7 @@ async function main() {
     console.log(`Seeded ${PEOPLE.length} people and ${DEEDS.length} deeds (dev only).`);
     console.log(`Sign in with any of: ${PEOPLE.map((p) => `${p.username}@${EMAIL_DOMAIN}`).join(", ")}`);
     console.log(`Password: ${PASSWORD}`);
+    console.log(`Admin: ${ADMIN.email} / ${ADMIN.password} (@${ADMIN.username})`);
   } finally {
     await db.$disconnect();
   }
