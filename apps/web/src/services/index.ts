@@ -1,11 +1,8 @@
-import type { Services } from "./mock/contracts";
-import { mockServices } from "./mock";
+import { apiServices } from "./api";
+import type { Services } from "./contracts";
 
-/**
- * Single switch-point for data access. Replace `mockServices` with an
- * API-backed implementation of `Services` when the backend is ready.
- */
-export const services: Services = mockServices;
+/** Single switch-point for data access: the `/v1` API, with Firebase for sign-in. */
+export const services: Services = apiServices;
 
-export type { Services } from "./mock/contracts";
-export { ServiceError, errorMessage } from "./errors";
+export type * from "./contracts";
+export { ApiError, errorMessage, isApiError } from "./errors";

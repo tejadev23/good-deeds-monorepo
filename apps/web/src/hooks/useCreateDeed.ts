@@ -1,23 +1,22 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import { toast } from "sonner";
 
+import { LIMITS } from "@repo/shared";
 import { ROUTES } from "@/config/routes";
-import { prepareImage } from "@/lib/image";
 import { toDateInputValue } from "@/lib/format";
-import { errorMessage } from "@/services";
-import { useChallengeStore } from "@/store/challengeStore";
+import { prepareImage, releaseImage, type PreparedImage } from "@/lib/image";
+import { errorMessage, services } from "@/services";
 import { useDeedStore } from "@/store/deedStore";
 import { useFeedStore } from "@/store/feedStore";
 import type { DeedCategory } from "@/types";
 
-import { useCurrentUserId } from "./useCurrentUser";
-
-export const MAX_IMAGES = 4;
-export const TITLE_LIMIT = 80;
-export const DESCRIPTION_LIMIT = 1000;
+export const MAX_IMAGES = LIMITS.deedImages;
+export const TITLE_LIMIT = LIMITS.deedTitle;
+export const DESCRIPTION_LIMIT = LIMITS.deedDescription;
+export const LOCATION_LIMIT = LIMITS.location;
 
 interface DeedFormValues {
   title: string;
@@ -26,58 +25,54 @@ interface DeedFormValues {
   activityDate: string;
   location: string;
   inspiredById: string;
-  challengeId: string;
-  challengeAmount: string;
 }
 
 type FormErrors = Partial<Record<keyof DeedFormValues, string>>;
-
-const initialValues = (inspiredById = "", category: DeedCategory | "" = "", challengeId = ""): DeedFormValues => ({
-  title: "",
-  description: "",
-  category,
-  activityDate: toDateInputValue(),
-  location: "",
-  inspiredById,
-  challengeId,
-  challengeAmount: "",
-});
+export type SubmitPhase = "idle" | "uploading" | "publishing";
 
 function validate(values: DeedFormValues): FormErrors {
   const errors: FormErrors = {};
-  if (values.title.trim().length < 4) errors.title = "Give your deed a short title (at least 4 characters).";
+  if (values.title.trim().length < 3) errors.title = "Give your deed a short title (at least 3 characters).";
   if (values.description.trim().length < 10) errors.description = "Tell the community a little more about what you did.";
   if (!values.category) errors.category = "Pick the category that fits best.";
   if (!values.activityDate) errors.activityDate = "When did this happen?";
   else if (values.activityDate > toDateInputValue()) errors.activityDate = "The date can't be in the future.";
-  if (values.challengeId && !(Number(values.challengeAmount) > 0)) errors.challengeAmount = "How much did you add? Enter a number above zero.";
   return errors;
 }
 
 export function useCreateDeed() {
   const router = useRouter();
-  const viewerId = useCurrentUserId();
-  const createDeed = useDeedStore((s) => s.createDeed);
-  const resetFeedFilters = useFeedStore((s) => s.reset);
-  const markJoined = useChallengeStore((s) => s.markJoined);
   const searchParams = useSearchParams();
-  const deeds = useDeedStore((s) => s.deeds);
-  const challenges = useChallengeStore((s) => s.challenges);
-  const [values, setValues] = useState<DeedFormValues>(() =>
-    initialValues(searchParams.get("inspiredBy") ?? "", "", searchParams.get("challenge") ?? ""),
-  );
-
-  // Once data is available, default the category to the inspiring deed's or the challenge's.
-  const origin = deeds.find((d) => d.id === values.inspiredById);
-  const linkedChallenge = challenges.find((c) => c.id === values.challengeId);
-  const suggestedCategory = linkedChallenge?.category ?? origin?.category;
-  useEffect(() => {
-    if (suggestedCategory) setValues((prev) => (prev.category ? prev : { ...prev, category: suggestedCategory }));
-  }, [suggestedCategory]);
-  const [images, setImages] = useState<string[]>([]);
+  const createDeed = useDeedStore((s) => s.create);
+  const resetFeedFilters = useFeedStore((s) => s.reset);
+  const [values, setValues] = useState<DeedFormValues>(() => ({
+    title: "",
+    description: "",
+    category: "",
+    activityDate: toDateInputValue(),
+    location: "",
+    inspiredById: searchParams.get("inspiredBy") ?? "",
+  }));
+  const [images, setImages] = useState<PreparedImage[]>([]);
   const [errors, setErrors] = useState<FormErrors>({});
   const [processingImages, setProcessingImages] = useState(false);
-  const [submitting, setSubmitting] = useState(false);
+  const [phase, setPhase] = useState<SubmitPhase>("idle");
+
+  // The inspiring deed (for the preview) — default the category to its category.
+  const origin = useDeedStore((s) => (values.inspiredById ? s.byId[values.inspiredById] : undefined));
+  useEffect(() => {
+    if (values.inspiredById && !origin) void useDeedStore.getState().fetch(values.inspiredById);
+  }, [values.inspiredById, origin]);
+  useEffect(() => {
+    if (origin) setValues((prev) => (prev.category ? prev : { ...prev, category: origin.category }));
+  }, [origin]);
+
+  // Free preview URLs when leaving the page.
+  const imagesRef = useRef(images);
+  useEffect(() => {
+    imagesRef.current = images;
+  });
+  useEffect(() => () => imagesRef.current.forEach(releaseImage), []);
 
   const setField = <K extends keyof DeedFormValues>(key: K, value: DeedFormValues[K]) => {
     setValues((prev) => ({ ...prev, [key]: value }));
@@ -101,36 +96,53 @@ export function useCreateDeed() {
     }
   };
 
-  const removeImage = (index: number) => setImages((prev) => prev.filter((_, i) => i !== index));
+  const removeImage = (index: number) =>
+    setImages((prev) => {
+      const removed = prev[index];
+      if (removed) releaseImage(removed);
+      return prev.filter((_, i) => i !== index);
+    });
 
   const isDirty = values.title !== "" || values.description !== "" || images.length > 0;
 
   const submit = async () => {
     const nextErrors = validate(values);
     setErrors(nextErrors);
-    if (Object.keys(nextErrors).length > 0 || !viewerId || !values.category) return;
-    setSubmitting(true);
+    if (Object.keys(nextErrors).length > 0 || !values.category) return;
     try {
-      await createDeed(viewerId, {
-        title: values.title,
-        description: values.description,
+      setPhase(images.length ? "uploading" : "publishing");
+      const uploaded = await Promise.all(images.map((image) => services.uploads.upload(image.blob, "deeds")));
+      setPhase("publishing");
+      const deed = await createDeed({
+        title: values.title.trim(),
+        description: values.description.trim(),
         category: values.category,
         activityDate: values.activityDate,
-        location: values.location,
-        images,
-        inspiredById: origin?.id,
-        challenge: linkedChallenge ? { challengeId: linkedChallenge.id, amount: Number(values.challengeAmount) } : undefined,
+        location: values.location.trim() || undefined,
+        images: uploaded,
+        inspiredById: origin ? origin.id : undefined,
       });
-      if (linkedChallenge) markJoined(linkedChallenge.id, viewerId);
       resetFeedFilters();
       toast.success("Your good deed is live 🌱", { description: "Thank you for inspiring the community." });
-      router.push(ROUTES.feed);
+      router.push(ROUTES.deed(deed.id));
     } catch (error) {
       toast.error(errorMessage(error));
-    } finally {
-      setSubmitting(false);
+      setPhase("idle");
     }
   };
 
-  return { values, images, errors, setField, addImages, removeImage, processingImages, submitting, submit, isDirty };
+  return {
+    values,
+    images: images.map((image) => image.previewUrl),
+    origin,
+    errors,
+    setField,
+    addImages,
+    removeImage,
+    processingImages,
+    phase,
+    submitting: phase !== "idle",
+    submit,
+    isDirty,
+  };
 }

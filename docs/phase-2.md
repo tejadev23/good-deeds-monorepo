@@ -27,14 +27,14 @@ Read `CLAUDE.md` first (conventions) and `docs/api.md` (current endpoints).
 ### 2. Web: Firebase + API client (`apps/web`)
 - [x] `src/lib/firebase.ts` — init from `NEXT_PUBLIC_FIREBASE_*`; connect to emulators when `NEXT_PUBLIC_USE_FIREBASE_EMULATORS=true`.
 - [x] `src/services/api/` — `http.ts` (base URL, attaches fresh ID token, maps `{ error }` bodies to typed errors, retries once on 401 after token refresh) + one file per contract.
-- [ ] Rework `services/contracts.ts` around `@repo/shared` DTOs and **cursor pagination** (the prototype loads "everything"; the real API returns `Page<T>`). Stores and hooks follow.
-- [ ] Delete `src/services/mock`, `src/data/seed`, demo accounts config and the "reset demo" action.
+- [x] Rework `services/contracts.ts` around `@repo/shared` DTOs and **cursor pagination** (the prototype loads "everything"; the real API returns `Page<T>`). Stores and hooks follow.
+- [x] Delete `src/services/mock`, `src/data/seed`, demo accounts config and the "reset demo" action.
 
 ### 3. Web: auth & onboarding
-- [ ] Sign-in / sign-up page: Google button, email + password, forgot password, show verification state.
-- [ ] Onboarding page after first sign-in: username (live availability check), name, location, interests → `POST /v1/me/onboarding`.
-- [ ] Route guard: signed-out → sign-in; signed-in but not onboarded → onboarding.
-- [ ] Session restore on load, sign out.
+- [x] Sign-in / sign-up page: Google button, email + password, forgot password, show verification state.
+- [x] Onboarding page after first sign-in: username (live availability check), name, location, interests → `POST /v1/me/onboarding`.
+- [x] Route guard: signed-out → sign-in; signed-in but not onboarded → onboarding.
+- [x] Session restore on load, sign out.
 
 ### 4. Web: features on real data
 - [ ] Feed: All / Following tabs, category filter, infinite scroll.

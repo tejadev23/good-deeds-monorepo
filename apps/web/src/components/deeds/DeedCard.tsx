@@ -6,26 +6,20 @@ import { CalendarLinear, MapPointLinear } from "solar-icon-set";
 
 import { CategoryBadge } from "@/components/common/CategoryBadge";
 import { UserAvatar } from "@/components/common/UserAvatar";
+import { InspiredByLine } from "@/components/ripples/InspiredByLine";
+import { RippleChip } from "@/components/ripples/RippleChip";
 import { Button } from "@/components/ui/button";
 import { ROUTES } from "@/config/routes";
 import { useDeedActions } from "@/hooks/useDeedActions";
-import { useCurrentUserId } from "@/hooks/useCurrentUser";
-import { useUsersById } from "@/hooks/useUsersById";
 import { formatDate, formatRelativeTime } from "@/lib/format";
-import { likeCount } from "@/lib/selectors";
 import { cn } from "@/lib/utils";
 import type { Deed } from "@/types";
-
-import { InspiredByLine } from "@/components/ripples/InspiredByLine";
-import { RippleChip } from "@/components/ripples/RippleChip";
-import { ChallengeTag } from "@/components/challenges/ChallengeTag";
-import { useRipple } from "@/hooks/useRipples";
 
 import { CommentsDialog } from "./CommentsDialog";
 import { DeedActions } from "./DeedActions";
 import { DeedGallery } from "./DeedGallery";
 import { DeedMenu } from "./DeedMenu";
-import { LikedBy } from "./LikedBy";
+import { WitnessButton } from "./WitnessButton";
 
 type DeedCardProps = {
   deed: Deed;
@@ -37,18 +31,22 @@ type DeedCardProps = {
 
 const CLAMP_LENGTH = 220;
 
+function DeedTitle({ deed, variant }: { deed: Deed; variant: "feed" | "detail" }) {
+  if (variant === "detail") return <h1 className="text-2xl font-semibold leading-snug text-forest sm:text-3xl">{deed.title}</h1>;
+  return (
+    <Link href={ROUTES.deed(deed.id)} className="block">
+      <h2 className="text-xl font-semibold leading-snug text-forest hover:underline">{deed.title}</h2>
+    </Link>
+  );
+}
+
 export function DeedCard({ deed, variant = "feed", onCommentClick, onDeleted }: DeedCardProps) {
-  const usersById = useUsersById();
-  const viewerId = useCurrentUserId();
   const actions = useDeedActions(deed);
   const [expanded, setExpanded] = useState(variant === "detail");
   const [commentsOpen, setCommentsOpen] = useState(false);
-  const ripple = useRipple(deed);
-  const author = usersById.get(deed.authorId);
-  if (!author) return null;
+  const { author } = deed;
 
   const isLong = deed.description.length > CLAMP_LENGTH;
-  const likers = deed.likedBy.filter((id) => id !== viewerId).map((id) => usersById.get(id)).filter((u) => u !== undefined);
   const showActivityDate = deed.activityDate !== deed.createdAt.slice(0, 10);
 
   return (
@@ -63,16 +61,13 @@ export function DeedCard({ deed, variant = "feed", onCommentClick, onDeleted }: 
             <span className="text-sm text-muted-foreground">· {formatRelativeTime(deed.createdAt)}</span>
           </div>
           <p className="flex items-center gap-1 truncate text-xs text-muted-foreground">
-            {deed.location && (
-              <>
-                <MapPointLinear size={12} /> <span className="truncate">{deed.location}</span>
-              </>
-            )}
-            {!deed.location && `@${author.username}`}
+            {deed.location && <MapPointLinear size={12} />}
+            <span className="truncate">{deed.location || `@${author.username}`}</span>
           </p>
         </div>
         <CategoryBadge category={deed.category} className="hidden sm:inline-flex" />
         <DeedMenu
+          deedId={deed.id}
           authorUsername={author.username}
           authorName={author.name}
           isOwner={actions.isOwner}
@@ -88,14 +83,8 @@ export function DeedCard({ deed, variant = "feed", onCommentClick, onDeleted }: 
 
       <div className="space-y-3 px-4 sm:px-5">
         <CategoryBadge category={deed.category} className="sm:hidden" />
-        {ripple.origin && <InspiredByLine origin={ripple.origin} author={usersById.get(ripple.origin.authorId)} />}
-        {variant === "feed" ? (
-          <Link href={ROUTES.deed(deed.id)} className="block">
-            <h2 className="text-xl font-semibold leading-snug text-forest hover:underline">{deed.title}</h2>
-          </Link>
-        ) : (
-          <h1 className="text-2xl font-semibold leading-snug text-forest sm:text-3xl">{deed.title}</h1>
-        )}
+        {deed.inspiredBy && <InspiredByLine origin={deed.inspiredBy} />}
+        <DeedTitle deed={deed} variant={variant} />
         <p className={cn("whitespace-pre-line text-base leading-relaxed text-foreground/85", !expanded && isLong && "line-clamp-3")}>{deed.description}</p>
         {isLong && !expanded && (
           <Button variant="link" size="bare" onClick={() => setExpanded(true)} className="text-sm">
@@ -116,19 +105,23 @@ export function DeedCard({ deed, variant = "feed", onCommentClick, onDeleted }: 
       )}
 
       <div className="space-y-3 px-4 pb-3 pt-4 sm:px-5">
-        {(ripple.reach > 0 || deed.challenge) && (
-          <div className="flex flex-wrap gap-2">
-            <RippleChip deedId={deed.id} reach={ripple.reach} />
-            {deed.challenge && <ChallengeTag contribution={deed.challenge} />}
-          </div>
-        )}
-        <LikedBy likers={likers} total={likeCount(deed)} viewerLiked={actions.isLiked} />
+        <div className="flex flex-wrap items-center gap-2">
+          <RippleChip deedId={deed.id} reach={deed.counts.ripples} />
+          {variant === "detail" && !actions.isOwner && (
+            <WitnessButton confirmed={deed.viewer.confirmed} count={deed.counts.confirmations} onToggle={() => void actions.toggleConfirm()} />
+          )}
+          {(variant === "feed" || actions.isOwner) && deed.counts.confirmations > 0 && (
+            <span className="text-xs text-muted-foreground">
+              {deed.counts.confirmations} {deed.counts.confirmations === 1 ? "person was" : "people were"} there
+            </span>
+          )}
+        </div>
         <div className="-mx-2 border-t border-border/70 pt-2">
           <DeedActions
-            likes={likeCount(deed)}
-            comments={actions.commentCount}
-            isLiked={actions.isLiked}
-            isSaved={actions.isSaved}
+            likes={deed.counts.likes}
+            comments={deed.counts.comments}
+            isLiked={deed.viewer.liked}
+            isSaved={deed.viewer.saved}
             onLike={() => void actions.toggleLike()}
             onComment={() => (onCommentClick ? onCommentClick() : setCommentsOpen(true))}
             onShare={() => void actions.share()}

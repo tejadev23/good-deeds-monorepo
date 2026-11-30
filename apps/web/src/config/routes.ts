@@ -5,6 +5,7 @@
 export const ROUTES = {
   home: "/",
   login: "/login",
+  onboarding: "/onboarding",
   feed: "/feed",
   discover: "/discover",
   create: "/create",
@@ -12,12 +13,7 @@ export const ROUTES = {
   saved: "/saved",
   profile: (username: string) => `/u?name=${encodeURIComponent(username)}`,
   deed: (id: string) => `/deed?id=${id}`,
-  challenges: "/challenges",
-  challenge: (id: string) => `/challenges/view?id=${id}`,
-  help: "/help",
-  helpRequest: (id: string) => `/help/view?id=${id}`,
   createInspiredBy: (deedId: string) => `/create?inspiredBy=${deedId}`,
-  createForChallenge: (challengeId: string) => `/create?challenge=${challengeId}`,
 } as const;
 
 /** Base path when the site is served from a sub-folder (e.g. GitHub Pages project sites). */

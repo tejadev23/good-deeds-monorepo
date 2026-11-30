@@ -3,36 +3,47 @@
 import { MagniferLinear } from "solar-icon-set";
 
 import { EmptyState } from "@/components/common/EmptyState";
+import { LoadMore } from "@/components/common/LoadMore";
+import { FeedSkeleton } from "@/components/deeds/DeedCardSkeleton";
 import { DeedList } from "@/components/deeds/DeedList";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import type { Deed, User } from "@/types";
+import type { useDiscover } from "@/hooks/useDiscover";
 
-import { PersonCard } from "./PersonCard";
+import { UserRow } from "./UserRow";
 
-export function SearchResults({ query, people, deeds }: { query: string; people: User[]; deeds: Deed[] }) {
-  if (people.length === 0 && deeds.length === 0) {
-    return <EmptyState icon={MagniferLinear} title={`Nothing for “${query}”`} description="Try a name, a city, or a cause like “trees” or “food”." />;
-  }
+type Results = ReturnType<typeof useDiscover>;
 
+function PeopleResults({ people }: { people: Results["people"] }) {
+  if (people.status === "loading") return <FeedSkeleton count={1} />;
+  if (people.people.length === 0) return <EmptyState icon={MagniferLinear} title="No people found" description="Try their username or another spelling." />;
   return (
-    <Tabs defaultValue={people.length > 0 ? "people" : "deeds"}>
+    <div className="space-y-4 rounded-3xl border border-border/80 bg-card p-4 shadow-soft">
+      {people.people.map((person) => (
+        <UserRow key={person.id} user={person} />
+      ))}
+      <LoadMore hasMore={people.hasMore} loadingMore={people.loadingMore} error={people.error} onLoadMore={people.loadMore} version={people.people.length} />
+    </div>
+  );
+}
+
+function DeedResults({ deeds }: { deeds: Results["deeds"] }) {
+  if (deeds.status === "loading") return <FeedSkeleton count={2} />;
+  if (deeds.deeds.length === 0) return <EmptyState icon={MagniferLinear} title="No deeds found" description="Try a cause like “trees” or “food”, or a place." />;
+  return <DeedList deeds={deeds.deeds} hasMore={deeds.hasMore} loadingMore={deeds.loadingMore} error={deeds.error} onLoadMore={deeds.loadMore} />;
+}
+
+export function SearchResults({ query, people, deeds }: Pick<Results, "query" | "people" | "deeds">) {
+  return (
+    <Tabs defaultValue="people" key={query}>
       <TabsList>
-        <TabsTrigger value="people">People · {people.length}</TabsTrigger>
-        <TabsTrigger value="deeds">Deeds · {deeds.length}</TabsTrigger>
+        <TabsTrigger value="people">People</TabsTrigger>
+        <TabsTrigger value="deeds">Deeds</TabsTrigger>
       </TabsList>
-      <TabsContent value="people">
-        {people.length === 0 ? (
-          <EmptyState icon={MagniferLinear} title="No people found" />
-        ) : (
-          <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4">
-            {people.map((u) => (
-              <PersonCard key={u.id} user={u} />
-            ))}
-          </div>
-        )}
+      <TabsContent value="people" className="mx-auto w-full max-w-2xl">
+        <PeopleResults people={people} />
       </TabsContent>
       <TabsContent value="deeds" className="mx-auto w-full max-w-2xl">
-        {deeds.length === 0 ? <EmptyState icon={MagniferLinear} title="No deeds found" /> : <DeedList deeds={deeds} resetKey={query} />}
+        <DeedResults deeds={deeds} />
       </TabsContent>
     </Tabs>
   );

@@ -5,7 +5,7 @@ import { Plain2Linear } from "solar-icon-set";
 import { UserAvatar } from "@/components/common/UserAvatar";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { useCurrentUser } from "@/hooks/useCurrentUser";
+import { useMe } from "@/hooks/useSession";
 
 type CommentComposerProps = {
   draft: string;
@@ -13,11 +13,12 @@ type CommentComposerProps = {
   onSubmit: () => void;
   sending: boolean;
   canSubmit: boolean;
+  maxLength: number;
   autoFocus?: boolean;
 };
 
-export function CommentComposer({ draft, onDraftChange, onSubmit, sending, canSubmit, autoFocus }: CommentComposerProps) {
-  const viewer = useCurrentUser();
+export function CommentComposer({ draft, onDraftChange, onSubmit, sending, canSubmit, maxLength, autoFocus }: CommentComposerProps) {
+  const viewer = useMe();
   if (!viewer) return null;
 
   return (
@@ -34,7 +35,7 @@ export function CommentComposer({ draft, onDraftChange, onSubmit, sending, canSu
         onChange={(e) => onDraftChange(e.target.value)}
         placeholder="Add a kind word…"
         aria-label="Write a comment"
-        maxLength={500}
+        maxLength={maxLength}
         autoFocus={autoFocus}
         className="h-10 rounded-full"
       />

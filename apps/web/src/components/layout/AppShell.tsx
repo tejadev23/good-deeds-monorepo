@@ -1,11 +1,13 @@
 "use client";
 
-import { Suspense, useEffect, type ReactNode } from "react";
-import { usePathname, useRouter } from "next/navigation";
+import { Suspense, type ReactNode } from "react";
+import { usePathname } from "next/navigation";
 
-import { ErrorState } from "@/components/common/ErrorState";
+import { SessionError } from "@/components/auth/SessionError";
+import { VerifyEmailBanner } from "@/components/auth/VerifyEmailBanner";
 import { ROUTES } from "@/config/routes";
-import { useAppBootstrap } from "@/hooks/useAppBootstrap";
+import { useUnreadPolling } from "@/hooks/useNotificationsView";
+import { useRouteGuard } from "@/hooks/useSession";
 import { cn } from "@/lib/utils";
 
 import { BottomNav } from "./BottomNav";
@@ -14,26 +16,19 @@ import { RightRail } from "./RightRail";
 import { ShellSkeleton } from "./ShellSkeleton";
 import { Sidebar } from "./Sidebar";
 
-const WIDE_ROUTES = [ROUTES.discover, "/u", ROUTES.challenges, ROUTES.help];
+const WIDE_ROUTES = [ROUTES.discover, "/u"];
 
+/** Signed-in members only; mounts the shell once they're in. */
 export function AppShell({ children }: { children: ReactNode }) {
-  const router = useRouter();
+  const { status, allowed } = useRouteGuard("app");
+  if (status === "error") return <SessionError />;
+  if (!allowed) return <ShellSkeleton />;
+  return <MemberShell>{children}</MemberShell>;
+}
+
+function MemberShell({ children }: { children: ReactNode }) {
   const pathname = usePathname();
-  const { sessionStatus, ready, failed } = useAppBootstrap();
-
-  useEffect(() => {
-    if (sessionStatus === "anonymous") router.replace(ROUTES.login);
-  }, [sessionStatus, router]);
-
-  if (failed) {
-    return (
-      <div className="mx-auto max-w-md px-4 py-20">
-        <ErrorState message="We couldn't load the community. Refresh the page to try again." onRetry={() => window.location.reload()} />
-      </div>
-    );
-  }
-  if (!ready) return <ShellSkeleton />;
-
+  useUnreadPolling();
   const wide = WIDE_ROUTES.some((route) => pathname === route || pathname.startsWith(`${route}/`));
 
   return (
@@ -46,8 +41,9 @@ export function AppShell({ children }: { children: ReactNode }) {
         <div className="flex flex-1 justify-center gap-8 xl:gap-10">
           <main
             id="main"
-            className={cn("w-full min-w-0 px-4 pb-28 pt-4 sm:px-6 lg:pb-12 lg:pt-8", wide ? "max-w-5xl" : "max-w-2xl")}
+            className={cn("w-full min-w-0 space-y-4 px-4 pb-28 pt-4 sm:px-6 lg:pb-12 lg:pt-8", wide ? "max-w-5xl" : "max-w-2xl")}
           >
+            <VerifyEmailBanner />
             {children}
           </main>
           {!wide && <RightRail />}

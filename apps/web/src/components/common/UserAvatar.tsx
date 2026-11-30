@@ -3,8 +3,8 @@ import { cva, type VariantProps } from "class-variance-authority";
 
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { ROUTES } from "@/config/routes";
+import { imageUrl } from "@/lib/cloudinary";
 import { cn, initials } from "@/lib/utils";
-import type { User } from "@/types";
 
 const avatarSize = cva("", {
   variants: {
@@ -20,7 +20,8 @@ const avatarSize = cva("", {
 });
 
 type UserAvatarProps = VariantProps<typeof avatarSize> & {
-  user: Pick<User, "name" | "avatarUrl" | "username">;
+  /** Any person shape: a summary, a profile or the signed-in member. */
+  user: { name: string; avatarUrl: string | null; username?: string | null };
   linked?: boolean;
   className?: string;
 };
@@ -28,11 +29,11 @@ type UserAvatarProps = VariantProps<typeof avatarSize> & {
 export function UserAvatar({ user, size, linked = false, className }: UserAvatarProps) {
   const avatar = (
     <Avatar className={cn(avatarSize({ size }), className)}>
-      <AvatarImage src={user.avatarUrl} alt={user.name} />
+      <AvatarImage src={imageUrl(user.avatarUrl, 256) ?? undefined} alt={user.name} />
       <AvatarFallback>{initials(user.name)}</AvatarFallback>
     </Avatar>
   );
-  if (!linked) return avatar;
+  if (!linked || !user.username) return avatar;
   return (
     <Link href={ROUTES.profile(user.username)} className="rounded-full focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring" aria-label={`${user.name}'s profile`}>
       {avatar}

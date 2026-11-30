@@ -8,34 +8,17 @@ import { errorMessage } from "@/services";
 import { useDeedStore } from "@/store/deedStore";
 import type { Deed } from "@/types";
 
-import { useCurrentUserId } from "./useCurrentUser";
-
+/** Like, save, "I was there", share and delete for one deed. */
 export function useDeedActions(deed: Deed) {
-  const viewerId = useCurrentUserId();
-  const toggleLikeAction = useDeedStore((s) => s.toggleLike);
-  const toggleSaveAction = useDeedStore((s) => s.toggleSave);
-  const removeAction = useDeedStore((s) => s.removeDeed);
-  const isSaved = useDeedStore((s) => s.savedIds.includes(deed.id));
-  const commentCount = useDeedStore((s) => s.comments.filter((c) => c.deedId === deed.id).length);
+  const react = useDeedStore((s) => s.react);
+  const removeDeed = useDeedStore((s) => s.remove);
   const [deleting, setDeleting] = useState(false);
 
-  const isLiked = viewerId ? deed.likedBy.includes(viewerId) : false;
-  const isOwner = viewerId === deed.authorId;
-
-  const toggleLike = async () => {
-    if (!viewerId) return;
+  const toggle = async (reaction: "liked" | "saved" | "confirmed", success?: (on: boolean) => string) => {
+    const on = !deed.viewer[reaction];
     try {
-      await toggleLikeAction(deed.id, viewerId);
-    } catch (error) {
-      toast.error(errorMessage(error));
-    }
-  };
-
-  const toggleSave = async () => {
-    if (!viewerId) return;
-    try {
-      const saved = await toggleSaveAction(deed.id, viewerId);
-      toast.success(saved ? "Saved to your collection" : "Removed from saved");
+      await react(deed.id, reaction, on);
+      if (success) toast.success(success(on));
     } catch (error) {
       toast.error(errorMessage(error));
     }
@@ -57,10 +40,9 @@ export function useDeedActions(deed: Deed) {
   };
 
   const remove = async () => {
-    if (!viewerId) return false;
     setDeleting(true);
     try {
-      await removeAction(deed.id, viewerId);
+      await removeDeed(deed.id);
       toast.success("Deed deleted");
       return true;
     } catch (error) {
@@ -71,5 +53,13 @@ export function useDeedActions(deed: Deed) {
     }
   };
 
-  return { isLiked, isSaved, isOwner, commentCount, deleting, toggleLike, toggleSave, share, remove };
+  return {
+    isOwner: deed.viewer.isAuthor,
+    deleting,
+    toggleLike: () => toggle("liked"),
+    toggleSave: () => toggle("saved", (on) => (on ? "Saved to your collection" : "Removed from saved")),
+    toggleConfirm: () => toggle("confirmed", (on) => (on ? "Thanks for vouching that this happened" : "Removed your confirmation")),
+    share,
+    remove,
+  };
 }

@@ -3,6 +3,7 @@ import type { ReactNode } from "react";
 import "@fontsource-variable/fraunces";
 import "@fontsource-variable/manrope";
 
+import { SessionBootstrap } from "@/components/auth/SessionBootstrap";
 import { Toaster } from "@/components/ui/sonner";
 import { TooltipProvider } from "@/components/ui/tooltip";
 
@@ -24,6 +25,7 @@ export default function RootLayout({ children }: { children: ReactNode }) {
   return (
     <html lang="en">
       <body>
+        <SessionBootstrap />
         <TooltipProvider>{children}</TooltipProvider>
         <Toaster />
       </body>

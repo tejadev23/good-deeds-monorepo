@@ -6,7 +6,9 @@ import { AltArrowLeftLinear, AltArrowRightLinear } from "solar-icon-set";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogTitle } from "@/components/ui/dialog";
 import { SmartImage } from "@/components/ui/smart-image";
+import { imageUrl } from "@/lib/cloudinary";
 import { cn } from "@/lib/utils";
+import type { DeedImage } from "@/types";
 
 const GRID: Record<number, string> = {
   1: "grid-cols-1",
@@ -14,7 +16,7 @@ const GRID: Record<number, string> = {
   3: "grid-cols-2 grid-rows-2",
 };
 
-export function DeedGallery({ images, title }: { images: string[]; title: string }) {
+export function DeedGallery({ images, title }: { images: DeedImage[]; title: string }) {
   const [openIndex, setOpenIndex] = useState<number | null>(null);
   if (images.length === 0) return null;
 
@@ -24,9 +26,9 @@ export function DeedGallery({ images, title }: { images: string[]; title: string
   return (
     <>
       <div className={cn("grid gap-1 overflow-hidden rounded-2xl", GRID[shown.length] ?? GRID[3])}>
-        {shown.map((src, index) => (
+        {shown.map((image, index) => (
           <Button
-            key={src.slice(-40) + index}
+            key={image.id}
             variant="bare"
             size="bare"
             onClick={() => setOpenIndex(index)}
@@ -37,7 +39,7 @@ export function DeedGallery({ images, title }: { images: string[]; title: string
             aria-label={`Open photo ${index + 1} of ${images.length}`}
           >
             <SmartImage
-              src={src}
+              src={imageUrl(image.url, shown.length === 1 ? 1400 : 800)}
               alt={`${title} — photo ${index + 1}`}
               wrapperClassName={cn(shown.length === 1 ? "aspect-[4/3] sm:aspect-[16/10]" : "aspect-square h-full")}
               className="transition-transform duration-500 group-hover:scale-[1.03]"
@@ -54,7 +56,7 @@ export function DeedGallery({ images, title }: { images: string[]; title: string
           <DialogTitle className="sr-only">{title}</DialogTitle>
           {openIndex !== null && (
             <div className="relative">
-              <SmartImage src={images[openIndex]} alt={`${title} — photo ${openIndex + 1}`} wrapperClassName="max-h-[75dvh] rounded-2xl" className="object-contain" />
+              <SmartImage src={imageUrl(images[openIndex]?.url, 2000)} alt={`${title} — photo ${openIndex + 1}`} wrapperClassName="max-h-[75dvh] rounded-2xl" className="object-contain" />
               {images.length > 1 && (
                 <div className="mt-3 flex items-center justify-between text-primary-foreground">
                   <Button variant="ghost" size="icon-sm" className="text-primary-foreground hover:bg-primary-foreground/10 hover:text-primary-foreground" onClick={() => setOpenIndex((openIndex - 1 + images.length) % images.length)} aria-label="Previous photo">

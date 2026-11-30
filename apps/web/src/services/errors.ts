@@ -1,14 +1,3 @@
-/** Thrown by the prototype's in-browser mock services (removed once the app runs on the API). */
-export class ServiceError extends Error {
-  constructor(
-    message: string,
-    public readonly code: "INVALID_CREDENTIALS" | "NOT_FOUND" | "STORAGE_FULL" | "VALIDATION" | "FORBIDDEN",
-  ) {
-    super(message);
-    this.name = "ServiceError";
-  }
-}
-
 /**
  * Every failed service call throws this. `code` is the API's error code
  * (`not_found`, `rate_limited`, `onboarding_required`…), `network` when the API

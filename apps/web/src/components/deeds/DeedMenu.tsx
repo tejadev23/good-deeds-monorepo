@@ -2,14 +2,16 @@
 
 import { useState } from "react";
 import Link from "next/link";
-import { LinkLinear, MenuDotsLinear, TrashBinMinimalisticLinear, UserRoundedLinear } from "solar-icon-set";
+import { DangerTriangleLinear, LinkLinear, MenuDotsLinear, TrashBinMinimalisticLinear, UserRoundedLinear } from "solar-icon-set";
 
 import { ConfirmDialog } from "@/components/common/ConfirmDialog";
+import { ReportDialog } from "@/components/common/ReportDialog";
 import { Button } from "@/components/ui/button";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuSeparator, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
 import { ROUTES } from "@/config/routes";
 
 type DeedMenuProps = {
+  deedId: string;
   authorUsername: string;
   authorName: string;
   isOwner: boolean;
@@ -18,8 +20,9 @@ type DeedMenuProps = {
   onDelete: () => Promise<boolean>;
 };
 
-export function DeedMenu({ authorUsername, authorName, isOwner, deleting, onCopyLink, onDelete }: DeedMenuProps) {
+export function DeedMenu({ deedId, authorUsername, authorName, isOwner, deleting, onCopyLink, onDelete }: DeedMenuProps) {
   const [confirm, setConfirm] = useState(false);
+  const [reporting, setReporting] = useState(false);
 
   return (
     <>
@@ -38,6 +41,14 @@ export function DeedMenu({ authorUsername, authorName, isOwner, deleting, onCopy
               <UserRoundedLinear size={18} /> View {isOwner ? "your" : `${authorName.split(" ")[0]}'s`} profile
             </Link>
           </DropdownMenuItem>
+          {!isOwner && (
+            <>
+              <DropdownMenuSeparator />
+              <DropdownMenuItem onSelect={() => setReporting(true)}>
+                <DangerTriangleLinear size={18} /> Report deed
+              </DropdownMenuItem>
+            </>
+          )}
           {isOwner && (
             <>
               <DropdownMenuSeparator />
@@ -48,6 +59,7 @@ export function DeedMenu({ authorUsername, authorName, isOwner, deleting, onCopy
           )}
         </DropdownMenuContent>
       </DropdownMenu>
+      <ReportDialog targetType="DEED" targetId={deedId} what="deed" open={reporting} onOpenChange={setReporting} />
       <ConfirmDialog
         open={confirm}
         onOpenChange={setConfirm}

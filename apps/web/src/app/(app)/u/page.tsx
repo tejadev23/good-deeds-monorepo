@@ -1,96 +1,109 @@
 "use client";
 
-import { Suspense, useMemo, useState } from "react";
+import { Suspense, useState } from "react";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import { GalleryAddLinear, UserCrossRoundedLinear } from "solar-icon-set";
 
 import { BackButton } from "@/components/common/BackButton";
 import { EmptyState } from "@/components/common/EmptyState";
+import { ErrorState } from "@/components/common/ErrorState";
 import { FeedSkeleton } from "@/components/deeds/DeedCardSkeleton";
 import { DeedList } from "@/components/deeds/DeedList";
-import { BadgeShelf } from "@/components/profile/BadgeShelf";
-import { FeaturedDeed } from "@/components/profile/FeaturedDeed";
-import { FollowListDialog, type FollowTab } from "@/components/profile/FollowListDialog";
-import { ImpactCard } from "@/components/profile/ImpactCard";
+import { EditProfileDialog } from "@/components/profile/EditProfileDialog";
+import { FollowListDialog } from "@/components/profile/FollowListDialog";
+import { ProfileAboutCard } from "@/components/profile/ProfileAboutCard";
 import { ProfileHeader } from "@/components/profile/ProfileHeader";
 import { Button } from "@/components/ui/button";
+import { Skeleton } from "@/components/ui/skeleton";
 import { ROUTES } from "@/config/routes";
-import { useCurrentUserId } from "@/hooks/useCurrentUser";
-import { useProfile } from "@/hooks/useProfile";
-import { contributionSummary, monthlyActivity } from "@/lib/profile-story";
+import { useProfile, type FollowTab } from "@/hooks/useProfile";
+import type { Profile } from "@/types";
 
-function Profile() {
-  const username = useSearchParams().get("name") ?? "";
-  const viewerId = useCurrentUserId();
-  const profile = useProfile(username);
-  const [followTab, setFollowTab] = useState<FollowTab | null>(null);
+type ProfileDeeds = ReturnType<typeof useProfile>["deeds"];
 
-  const monthly = useMemo(() => (profile.user ? monthlyActivity(profile.deeds) : []), [profile]);
-
-  if (!profile.user) {
+function DeedHistory({ profile, deeds }: { profile: Profile; deeds: ProfileDeeds }) {
+  const isSelf = profile.viewer.isSelf;
+  if (deeds.status === "loading" || deeds.status === "idle") return <FeedSkeleton count={2} />;
+  if (deeds.status === "error") return <ErrorState message={deeds.error ?? undefined} onRetry={deeds.refresh} />;
+  if (deeds.deeds.length === 0) {
     return (
-      <div className="mx-auto max-w-2xl space-y-4">
-        <BackButton />
-        <EmptyState icon={UserCrossRoundedLinear} title="We couldn't find that person" description="The profile may not exist in this demo community." />
-      </div>
+      <EmptyState
+        icon={GalleryAddLinear}
+        title={isSelf ? "Share your first good deed" : "No deeds shared yet"}
+        description={isSelf ? "It doesn't have to be big. Watering a plant counts." : `When ${profile.name.split(" ")[0]} shares a deed, it'll show up here.`}
+        action={
+          isSelf && (
+            <Button asChild size="sm">
+              <Link href={ROUTES.create}>Share a deed</Link>
+            </Button>
+          )
+        }
+      />
     );
   }
+  return <DeedList deeds={deeds.deeds} hasMore={deeds.hasMore} loadingMore={deeds.loadingMore} error={deeds.error} onLoadMore={deeds.loadMore} />;
+}
 
-  const { user, stats, deeds, featured, badges, followers, following, status } = profile;
-  const isSelf = user.id === viewerId;
-  const firstName = user.name.split(" ")[0];
+function MissingProfile() {
+  return (
+    <div className="mx-auto max-w-2xl space-y-4">
+      <BackButton />
+      <EmptyState icon={UserCrossRoundedLinear} title="We couldn't find that person" description="Check the username, or they may not be on Good Deeds yet." />
+    </div>
+  );
+}
+
+function ProfileView({ username }: { username: string }) {
+  const { profile, status, reload, deeds } = useProfile(username);
+  const [followTab, setFollowTab] = useState<FollowTab | null>(null);
+  const [editing, setEditing] = useState(false);
+
+  if (!profile) {
+    if (status === "missing") return <MissingProfile />;
+    if (status === "error") return <ErrorState onRetry={reload} />;
+    return <Skeleton className="h-80 w-full rounded-3xl" />;
+  }
+
+  const possessive = profile.viewer.isSelf ? "Your" : `${profile.name.split(" ")[0]}'s`;
 
   return (
     <div className="space-y-6">
       <ProfileHeader
-        user={user}
-        stats={stats}
-        isSelf={isSelf}
-        summary={contributionSummary(user, stats, isSelf)}
+        profile={profile}
+        onEdit={() => setEditing(true)}
         onShowFollowers={() => setFollowTab("followers")}
         onShowFollowing={() => setFollowTab("following")}
       />
 
       <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_340px]">
         <aside className="space-y-5 lg:order-last">
-          {featured && <FeaturedDeed deed={featured} />}
-          <BadgeShelf badges={badges} possessive={isSelf ? "your" : `${firstName}'s`} />
-          <ImpactCard breakdown={stats.categoryBreakdown} total={stats.totalDeeds} monthly={monthly} />
+          <ProfileAboutCard profile={profile} />
         </aside>
-
         <section className="min-w-0 space-y-4" aria-labelledby="deed-history">
           <h2 id="deed-history" className="text-xl font-semibold text-forest">
-            {isSelf ? "Your deeds" : `${firstName}'s deeds`}
+            {possessive} deeds
           </h2>
-          {status === "loading" && <FeedSkeleton count={2} />}
-          {status !== "loading" && deeds.length === 0 && (
-            <EmptyState
-              icon={GalleryAddLinear}
-              title={isSelf ? "Share your first good deed" : "No deeds shared yet"}
-              description={isSelf ? "It doesn't have to be big. Watering a plant counts." : undefined}
-              action={
-                isSelf && (
-                  <Button asChild size="sm">
-                    <Link href={ROUTES.create}>Share a deed</Link>
-                  </Button>
-                )
-              }
-            />
-          )}
-          {deeds.length > 0 && <DeedList deeds={deeds} resetKey={user.id} />}
+          <DeedHistory profile={profile} deeds={deeds} />
         </section>
       </div>
 
-      <FollowListDialog name={user.name} open={followTab} onOpenChange={setFollowTab} followers={followers} following={following} />
+      <FollowListDialog profile={profile} open={followTab} onOpenChange={setFollowTab} />
+      {profile.viewer.isSelf && <EditProfileDialog profile={profile} open={editing} onOpenChange={setEditing} />}
     </div>
   );
+}
+
+function ProfilePage() {
+  const username = (useSearchParams().get("name") ?? "").toLowerCase();
+  if (!username) return <MissingProfile />;
+  return <ProfileView key={username} username={username} />;
 }
 
 export default function Page() {
   return (
     <Suspense>
-      <Profile />
+      <ProfilePage />
     </Suspense>
   );
 }
