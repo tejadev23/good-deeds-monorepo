@@ -1,82 +1,135 @@
 import type {
-  AppNotification,
-  Challenge,
-  HelpRequest,
-  NewHelpRequestInput,
-  Comment,
-  CommunityActivity,
-  Deed,
-  Follow,
-  NewDeedInput,
-  User,
-} from "@/types";
+  CategoryKey,
+  CommentDto,
+  CreateDeedInput,
+  DeedDto,
+  MeDto,
+  NotificationDto,
+  OnboardingInput,
+  Page,
+  ProfileDto,
+  ReportInput,
+  SuggestedUserDto,
+  UpdateProfileInput,
+  UploadKind,
+  UserSummaryDto,
+} from "@repo/shared";
 
 /**
- * Service contracts used by the UI. The current implementation is a browser
- * mock (`services/mock`); a real backend only needs to implement these
- * interfaces (e.g. with fetch calls) and be swapped in `services/index.ts`.
+ * Data access used by hooks and stores. The API contract (request bodies and
+ * `*Dto` responses) lives in `@repo/shared`; `services/api` implements these
+ * interfaces against `/v1`, and Firebase only handles sign-in.
+ *
+ * Lists are cursor-paginated: pass the previous page's `nextCursor` to get the next page.
  */
+
+/** Who Firebase says is signed in. The app's own profile comes from `MeService.get()`. */
+export interface AuthIdentity {
+  uid: string;
+  email: string;
+  emailVerified: boolean;
+  /** True for email + password accounts (Google accounts are verified by Google). */
+  usesPassword: boolean;
+}
+
 export interface AuthService {
-  login(email: string, password: string): Promise<User>;
-  logout(): Promise<void>;
-  /** Returns the signed-in user id, if a session exists. */
-  restoreSession(): Promise<string | null>;
+  /** Calls `listener` with the restored session, then on every sign-in / sign-out. Returns an unsubscribe. */
+  onChange(listener: (identity: AuthIdentity | null) => void): () => void;
+  signInWithGoogle(): Promise<void>;
+  signInWithEmail(email: string, password: string): Promise<void>;
+  /** Creates the account and sends a verification email. */
+  signUpWithEmail(email: string, password: string): Promise<void>;
+  sendPasswordReset(email: string): Promise<void>;
+  resendVerification(): Promise<void>;
+  /** Re-reads the identity (e.g. after the person clicked the verification link). */
+  refresh(): Promise<AuthIdentity | null>;
+  signOut(): Promise<void>;
+}
+
+export interface UsernameAvailability {
+  available: boolean;
+  reason?: string;
+}
+
+export interface MeService {
+  /** The signed-in person's account (created by the API on first call). */
+  get(): Promise<MeDto>;
+  usernameAvailable(username: string): Promise<UsernameAvailability>;
+  onboard(input: OnboardingInput): Promise<MeDto>;
+  update(input: UpdateProfileInput): Promise<MeDto>;
+  saved(cursor?: string): Promise<Page<DeedDto>>;
 }
 
 export interface UserService {
-  list(): Promise<User[]>;
-  listFollows(): Promise<Follow[]>;
-  follow(followerId: string, targetId: string): Promise<Follow>;
-  unfollow(followerId: string, targetId: string): Promise<void>;
+  profile(username: string): Promise<ProfileDto>;
+  followers(username: string, cursor?: string): Promise<Page<UserSummaryDto>>;
+  following(username: string, cursor?: string): Promise<Page<UserSummaryDto>>;
+  search(query: string, cursor?: string): Promise<Page<UserSummaryDto>>;
+  suggested(limit?: number): Promise<SuggestedUserDto[]>;
+  setFollowing(username: string, following: boolean): Promise<void>;
+  setVouched(username: string, vouched: boolean): Promise<void>;
+  setBlocked(username: string, blocked: boolean): Promise<void>;
+}
+
+export interface FeedParams {
+  scope?: "all" | "following";
+  category?: CategoryKey;
+  q?: string;
+  /** Username. */
+  author?: string;
+  sort?: "recent" | "trending";
 }
 
 export interface DeedService {
-  list(): Promise<Deed[]>;
-  create(authorId: string, input: NewDeedInput): Promise<Deed>;
-  remove(deedId: string, userId: string): Promise<void>;
-  toggleLike(deedId: string, userId: string): Promise<Deed>;
-  listComments(): Promise<Comment[]>;
-  addComment(deedId: string, authorId: string, text: string): Promise<Comment>;
-  listSaved(userId: string): Promise<string[]>;
-  toggleSave(deedId: string, userId: string): Promise<string[]>;
+  list(params: FeedParams, cursor?: string): Promise<Page<DeedDto>>;
+  get(id: string): Promise<DeedDto>;
+  create(input: CreateDeedInput): Promise<DeedDto>;
+  remove(id: string): Promise<void>;
+  ripples(id: string, cursor?: string): Promise<Page<DeedDto>>;
+  setLiked(id: string, liked: boolean): Promise<void>;
+  setSaved(id: string, saved: boolean): Promise<void>;
+  /** "I was there". */
+  setConfirmed(id: string, confirmed: boolean): Promise<void>;
+}
+
+export interface CommentService {
+  /** Oldest first. */
+  list(deedId: string, cursor?: string): Promise<Page<CommentDto>>;
+  add(deedId: string, text: string): Promise<CommentDto>;
+  remove(commentId: string): Promise<void>;
 }
 
 export interface NotificationService {
-  list(userId: string): Promise<AppNotification[]>;
-  markRead(notificationId: string): Promise<void>;
-  markAllRead(userId: string): Promise<void>;
+  list(cursor?: string): Promise<Page<NotificationDto>>;
+  unreadCount(): Promise<number>;
+  markRead(id: string): Promise<void>;
+  markAllRead(): Promise<void>;
 }
 
-export interface ActivityService {
-  list(): Promise<CommunityActivity[]>;
-  toggleJoin(activityId: string, userId: string): Promise<CommunityActivity>;
+/** What a finished upload gives back — the shape deeds and profiles accept. */
+export interface UploadedImage {
+  storagePath: string;
+  url: string;
+  width?: number;
+  height?: number;
 }
 
-export interface ChallengeService {
-  list(): Promise<Challenge[]>;
-  setParticipation(challengeId: string, userId: string, join: boolean): Promise<Challenge>;
+export interface UploadService {
+  /** Uploads one (already resized) photo straight to Cloudinary using a signature from the API. */
+  upload(file: Blob, kind: UploadKind): Promise<UploadedImage>;
 }
 
-export interface HelpService {
-  list(): Promise<HelpRequest[]>;
-  create(authorId: string, input: NewHelpRequestInput): Promise<HelpRequest>;
-  offer(requestId: string, userId: string, message?: string): Promise<HelpRequest>;
-  withdraw(requestId: string, userId: string): Promise<HelpRequest>;
-  setFulfilled(requestId: string, userId: string, fulfilled: boolean): Promise<HelpRequest>;
-}
-
-export interface DemoService {
-  /** Restores the original seeded community and clears the session. */
-  reset(): Promise<void>;
+export interface ReportService {
+  create(input: ReportInput): Promise<void>;
 }
 
 export interface Services {
   auth: AuthService;
+  me: MeService;
   users: UserService;
   deeds: DeedService;
+  comments: CommentService;
   notifications: NotificationService;
-  activities: ActivityService;
-  challenges: ChallengeService;
-  help: HelpService;
-  demo: DemoService;
+  uploads: UploadService;
+  reports: ReportService;
 }

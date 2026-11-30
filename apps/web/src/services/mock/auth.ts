@@ -1,6 +1,6 @@
 import { DEMO_ACCOUNTS } from "@/config/demo-accounts";
 
-import type { AuthService } from "../contracts";
+import type { AuthService } from "./contracts";
 import { ServiceError } from "../errors";
 import { getDb, latency, readSession, writeSession } from "./storage";
 

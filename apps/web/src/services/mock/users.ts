@@ -1,4 +1,4 @@
-import type { UserService } from "../contracts";
+import type { UserService } from "./contracts";
 import { ServiceError } from "../errors";
 import { pushNotification, removeNotifications } from "./notify";
 import { getDb, latency, mutateDb } from "./storage";

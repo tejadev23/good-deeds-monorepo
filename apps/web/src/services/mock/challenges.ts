@@ -1,4 +1,4 @@
-import type { ChallengeService } from "../contracts";
+import type { ChallengeService } from "./contracts";
 import { ServiceError } from "../errors";
 import { getDb, latency, mutateDb } from "./storage";
 

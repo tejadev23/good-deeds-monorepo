@@ -26,7 +26,7 @@ Read `CLAUDE.md` first (conventions) and `docs/api.md` (current endpoints).
 
 ### 2. Web: Firebase + API client (`apps/web`)
 - [x] `src/lib/firebase.ts` — init from `NEXT_PUBLIC_FIREBASE_*`; connect to emulators when `NEXT_PUBLIC_USE_FIREBASE_EMULATORS=true`.
-- [ ] `src/services/api/` — `http.ts` (base URL, attaches fresh ID token, maps `{ error }` bodies to typed errors, retries once on 401 after token refresh) + one file per contract.
+- [x] `src/services/api/` — `http.ts` (base URL, attaches fresh ID token, maps `{ error }` bodies to typed errors, retries once on 401 after token refresh) + one file per contract.
 - [ ] Rework `services/contracts.ts` around `@repo/shared` DTOs and **cursor pagination** (the prototype loads "everything"; the real API returns `Page<T>`). Stores and hooks follow.
 - [ ] Delete `src/services/mock`, `src/data/seed`, demo accounts config and the "reset demo" action.
 

@@ -1,4 +1,4 @@
-import type { ActivityService } from "../contracts";
+import type { ActivityService } from "./contracts";
 import { ServiceError } from "../errors";
 import { pushNotification } from "./notify";
 import { getDb, latency, mutateDb } from "./storage";

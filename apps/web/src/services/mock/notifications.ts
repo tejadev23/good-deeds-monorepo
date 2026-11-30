@@ -1,4 +1,4 @@
-import type { NotificationService } from "../contracts";
+import type { NotificationService } from "./contracts";
 import { getDb, latency, mutateDb } from "./storage";
 
 export const mockNotificationService: NotificationService = {

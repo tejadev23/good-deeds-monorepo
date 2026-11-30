@@ -1,0 +1,88 @@
+import type { ApiErrorBody } from "@repo/shared";
+
+import { ENV } from "@/config/env";
+import { firebaseAuth } from "@/lib/firebase";
+
+import { ApiError } from "../errors";
+
+type QueryValue = string | number | boolean | null | undefined;
+
+export interface RequestOptions {
+  query?: Record<string, QueryValue>;
+  body?: unknown;
+  signal?: AbortSignal;
+}
+
+const FALLBACK_MESSAGES: Record<number, string> = {
+  401: "Your session has expired. Please sign in again.",
+  403: "You don't have permission to do that.",
+  404: "We couldn't find that.",
+  429: "You're going a little fast — try again in a moment.",
+};
+
+function buildUrl(path: string, query: RequestOptions["query"]) {
+  const url = new URL(`${ENV.apiUrl}${path}`);
+  for (const [key, value] of Object.entries(query ?? {})) {
+    if (value !== undefined && value !== null && value !== "") url.searchParams.set(key, String(value));
+  }
+  return url;
+}
+
+/** A fresh Firebase ID token for the signed-in person, or null when signed out. */
+async function idToken(forceRefresh: boolean): Promise<string | null> {
+  const auth = firebaseAuth();
+  await auth.authStateReady();
+  return auth.currentUser ? auth.currentUser.getIdToken(forceRefresh) : null;
+}
+
+async function toApiError(response: Response): Promise<ApiError> {
+  const body = (await response.json().catch(() => null)) as Partial<ApiErrorBody> | null;
+  const message = body?.error?.message ?? FALLBACK_MESSAGES[response.status] ?? "Something went wrong. Please try again.";
+  return new ApiError(response.status, body?.error?.code ?? "http_error", message, body?.error?.details);
+}
+
+async function send(method: string, path: string, options: RequestOptions, token: string | null) {
+  const headers: Record<string, string> = { Accept: "application/json" };
+  if (token) headers.Authorization = `Bearer ${token}`;
+  if (options.body !== undefined) headers["Content-Type"] = "application/json";
+  try {
+    return await fetch(buildUrl(path, options.query), {
+      method,
+      headers,
+      body: options.body === undefined ? undefined : JSON.stringify(options.body),
+      signal: options.signal,
+    });
+  } catch (error) {
+    if (error instanceof DOMException && error.name === "AbortError") throw error;
+    throw new ApiError(0, "network", "We can't reach Good Deeds right now. Check your connection and try again.");
+  }
+}
+
+/**
+ * Calls the API with the signed-in person's ID token. A 401 with a token
+ * triggers one retry with a force-refreshed token; errors come back as
+ * `ApiError` with the API's `{ error: { code, message } }` mapped in.
+ */
+export async function http<T>(method: string, path: string, options: RequestOptions = {}): Promise<T> {
+  const token = await idToken(false);
+  let response = await send(method, path, options, token);
+  if (response.status === 401 && token) {
+    response = await send(method, path, options, await idToken(true));
+  }
+  if (!response.ok) throw await toApiError(response);
+  if (response.status === 204) return undefined as T;
+  return (await response.json()) as T;
+}
+
+export const api = {
+  get: <T>(path: string, query?: RequestOptions["query"], signal?: AbortSignal) => http<T>("GET", path, { query, signal }),
+  post: <T>(path: string, body?: unknown) => http<T>("POST", path, { body }),
+  patch: <T>(path: string, body: unknown) => http<T>("PATCH", path, { body }),
+  put: (path: string) => http<void>("PUT", path),
+  delete: (path: string) => http<void>("DELETE", path),
+  /** PUT to add, DELETE to remove — the API's idempotent toggles. */
+  toggle: (path: string, on: boolean) => http<void>(on ? "PUT" : "DELETE", path),
+};
+
+/** Encodes a path segment such as a username. */
+export const seg = (value: string) => encodeURIComponent(value);

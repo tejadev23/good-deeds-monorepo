@@ -1,4 +1,4 @@
-import type { Services } from "./contracts";
+import type { Services } from "./mock/contracts";
 import { mockServices } from "./mock";
 
 /**
@@ -7,5 +7,5 @@ import { mockServices } from "./mock";
  */
 export const services: Services = mockServices;
 
-export type { Services } from "./contracts";
+export type { Services } from "./mock/contracts";
 export { ServiceError, errorMessage } from "./errors";

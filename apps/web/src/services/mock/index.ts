@@ -1,4 +1,4 @@
-import type { Services } from "../contracts";
+import type { Services } from "./contracts";
 import { mockActivityService } from "./activities";
 import { mockAuthService } from "./auth";
 import { mockChallengeService } from "./challenges";

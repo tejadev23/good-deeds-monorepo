@@ -1,7 +1,7 @@
 import { createId } from "@/lib/utils";
 import type { Deed } from "@/types";
 
-import type { DeedService } from "../contracts";
+import type { DeedService } from "./contracts";
 import { ServiceError } from "../errors";
 import { pushNotification, removeNotifications } from "./notify";
 import { getDb, latency, mutateDb } from "./storage";

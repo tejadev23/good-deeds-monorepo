@@ -1,7 +1,7 @@
 import { createId } from "@/lib/utils";
 import type { HelpRequest } from "@/types";
 
-import type { HelpService } from "../contracts";
+import type { HelpService } from "./contracts";
 import { ServiceError } from "../errors";
 import { pushNotification, removeNotifications } from "./notify";
 import type { MockDatabase } from "./schema";

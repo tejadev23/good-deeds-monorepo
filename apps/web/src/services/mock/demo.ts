@@ -1,4 +1,4 @@
-import type { DemoService } from "../contracts";
+import type { DemoService } from "./contracts";
 import { latency, resetDb, writeSession } from "./storage";
 
 export const mockDemoService: DemoService = {
