@@ -10,7 +10,7 @@ import { parse } from "../../lib/validate";
 import { notify } from "../notifications/notify";
 import { createDeed, deleteDeed, feedWhere, findVisibleDeed, visibleDeedWhere } from "./service";
 
-export function deedsRouter({ db }: AppContext) {
+export function deedsRouter({ db, env }: AppContext) {
   const router = Router();
 
   router.get("/", async (req, res) => {
@@ -27,7 +27,7 @@ export function deedsRouter({ db }: AppContext) {
 
   router.post("/", requireMember, async (req, res) => {
     const me = currentUser(req);
-    const deed = await createDeed(db, me, parse(createDeedSchema, req.body));
+    const deed = await createDeed(db, env, me, parse(createDeedSchema, req.body));
     res.status(201).json(toDeedDto(deed, me.id));
   });
 

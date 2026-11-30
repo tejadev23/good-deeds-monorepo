@@ -39,7 +39,7 @@ Guards: 🌐 anyone · 🔑 signed in · 👤 signed in + onboarded · 🛡 admi
 | POST | `/deeds/:id/comments` | 👤 | `{ text }` · max 30/hour |
 | DELETE | `/comments/:id` | 👤 | Commenter, deed author or admin |
 
-Images are uploaded by the client straight to Firebase Storage under `users/<firebase uid>/…`; the deed body sends `{ storagePath, url, width?, height? }`. The API rejects paths outside the author's folder.
+Images are uploaded by the client straight to Cloudinary (see [Uploads](#uploads)); the deed body sends the upload result as `{ storagePath: public_id, url: secure_url, width?, height? }`. The API rejects anything that isn't an untransformed `https://res.cloudinary.com/<our cloud>/image/upload/…` URL for that exact `public_id` inside the author's `gd/users/<firebase uid>/` folder.
 
 ## Uploads
 | Method | Path | | Notes |

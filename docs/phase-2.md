@@ -18,7 +18,7 @@ Read `CLAUDE.md` first (conventions) and `docs/api.md` (current endpoints).
 
 ### 1. API additions (`apps/api`, with tests)
 - [x] `POST /v1/uploads/sign` (member) → Cloudinary signed upload params: folder `gd/users/<firebaseUid>/<kind>` where kind ∈ `deeds|avatar|cover`, timestamp, signature, api_key, cloud_name, allowed formats (jpg, png, webp, heic), max file size. Add `CLOUDINARY_*` to `config/env.ts` + `.env.example`.
-- [ ] Update deed image ownership check to the new folder prefix (`gd/users/<firebaseUid>/`) and accept Cloudinary `res.cloudinary.com/<cloud>/` URLs only.
+- [x] Update deed image ownership check to the new folder prefix (`gd/users/<firebaseUid>/`) and accept Cloudinary `res.cloudinary.com/<cloud>/` URLs only.
 - [ ] `GET /v1/users?q=` — search onboarded people by username/name (for Discover).
 - [ ] `GET /v1/users/suggested` — a few people to follow (most deeds in last 30 days, excluding already-followed / self / blocked).
 - [ ] Profile avatar/cover via `PATCH /v1/me` using upload results (validate same prefix rules).

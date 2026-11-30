@@ -1,5 +1,5 @@
 import { afterAll, beforeEach, describe, expect, it } from "vitest";
-import { api, db, deedBody, member, resetDb } from "./helpers";
+import { api, db, deedBody, member, resetDb, uploadedImage } from "./helpers";
 
 beforeEach(resetDb);
 afterAll(() => db.$disconnect());
@@ -10,7 +10,7 @@ describe("deeds", () => {
     const created = await api()
       .post("/v1/deeds")
       .set(asha.auth)
-      .send(deedBody({ images: [{ storagePath: "users/uid-asha/deeds/a.webp", url: "https://example.com/a.webp" }] }))
+      .send(deedBody({ images: [uploadedImage(asha, "a")] }))
       .expect(201);
     expect(created.body).toMatchObject({
       title: "Planted saplings by the lake",
@@ -25,16 +25,36 @@ describe("deeds", () => {
     expect(feed.body.items[0].viewer.isAuthor).toBe(false);
   });
 
-  it("validates input and image ownership", async () => {
+  it("validates input", async () => {
     const asha = await member("asha");
     await api().post("/v1/deeds").set(asha.auth).send(deedBody({ title: "x" })).expect(400);
     await api().post("/v1/deeds").set(asha.auth).send(deedBody({ category: "crypto" })).expect(400);
     await api().post("/v1/deeds").set(asha.auth).send(deedBody({ activityDate: "2999-01-01" })).expect(400);
-    await api()
-      .post("/v1/deeds")
-      .set(asha.auth)
-      .send(deedBody({ images: [{ storagePath: "users/someone-else/x.webp", url: "https://example.com/x.webp" }] }))
-      .expect(403);
+  });
+
+  it("only accepts Cloudinary photos from the author's own folder", async () => {
+    const asha = await member("asha");
+    const ravi = await member("ravi");
+    const own = uploadedImage(asha);
+    const cloud = "https://res.cloudinary.com/test-cloud/image/upload";
+    const rejected = [
+      uploadedImage(ravi), // someone else's folder
+      { storagePath: own.storagePath, url: uploadedImage(ravi).url }, // own path, someone else's photo
+      { ...own, url: own.url.replace("test-cloud", "other-cloud") }, // another Cloudinary account
+      { ...own, url: own.url.replace("https://res.cloudinary.com", "https://example.com") },
+      { ...own, url: own.url.replace("https:", "http:") },
+      { ...own, url: `${cloud}/w_100/${own.storagePath}.jpg` }, // transformed URL
+      { storagePath: "users/uid-asha/deeds/a", url: `${cloud}/users/uid-asha/deeds/a.jpg` }, // old Firebase prefix
+      { storagePath: "gd/users/uid-asha/../uid-ravi/deeds/x", url: `${cloud}/gd/users/uid-asha/../uid-ravi/deeds/x.jpg` },
+    ];
+    for (const image of rejected) {
+      const res = await api().post("/v1/deeds").set(asha.auth).send(deedBody({ images: [image] }));
+      expect(res.status, JSON.stringify(image)).toBe(403);
+    }
+
+    const unversioned = { storagePath: own.storagePath, url: `${cloud}/${own.storagePath}.webp`, width: 800, height: 600 };
+    const res = await api().post("/v1/deeds").set(asha.auth).send(deedBody({ images: [own, unversioned] })).expect(201);
+    expect(res.body.images.map((image: { url: string }) => image.url)).toEqual([own.url, unversioned.url]);
   });
 
   it("limits deeds per day", async () => {
