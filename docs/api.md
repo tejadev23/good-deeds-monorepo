@@ -20,6 +20,7 @@ Guards: 🌐 anyone · 🔑 signed in · 👤 signed in + onboarded · 🛡 admi
 ## People
 | Method | Path | | Notes |
 | --- | --- | --- | --- |
+| GET | `/users?q=` | 🌐 | Search onboarded people by username or name, A→Z. Leading `@` ignored |
 | GET | `/users/:username` | 🌐 | Profile + stats + viewer flags |
 | GET | `/users/:username/followers` · `/following` | 🌐 | |
 | PUT / DELETE | `/users/:username/follow` | 👤 | |

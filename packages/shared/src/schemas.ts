@@ -61,6 +61,15 @@ export const feedQuerySchema = paginationSchema.extend({
   author: z.string().optional(),
 });
 
+/** People search. A leading "@" is ignored so "@asha" finds asha. */
+export const userSearchQuerySchema = paginationSchema.extend({
+  q: z
+    .string()
+    .trim()
+    .transform((value) => value.replace(/^@/, "").trim())
+    .pipe(z.string().min(1, "Type a name or username").max(60)),
+});
+
 export const commentSchema = z.object({ text: trimmed(LIMITS.comment).min(1) });
 
 export const reportSchema = z.object({
@@ -82,4 +91,5 @@ export type UpdateProfileInput = z.infer<typeof updateProfileSchema>;
 export type CreateDeedInput = z.infer<typeof createDeedSchema>;
 export type FeedQuery = z.infer<typeof feedQuerySchema>;
 export type ReportInput = z.infer<typeof reportSchema>;
+export type UserSearchQuery = z.infer<typeof userSearchQuerySchema>;
 export type UploadSignInput = z.infer<typeof uploadSignSchema>;

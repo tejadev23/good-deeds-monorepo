@@ -1,5 +1,5 @@
 import { Router } from "express";
-import { paginationSchema, type ProfileDto } from "@repo/shared";
+import { paginationSchema, userSearchQuerySchema, type ProfileDto } from "@repo/shared";
 import type { AppContext } from "../../context";
 import { currentUser, requireMember } from "../../middleware/auth";
 import { badRequest, notFound } from "../../lib/errors";
@@ -8,6 +8,7 @@ import { nextKeyCursor } from "../../lib/pagination";
 import { toUserSummary, userSummarySelect, NO_VIEWER } from "../../lib/serializers";
 import { parse } from "../../lib/validate";
 import { notify } from "../notifications/notify";
+import { searchMembers } from "./service";
 
 export function usersRouter({ db }: AppContext) {
   const router = Router();
@@ -17,6 +18,11 @@ export function usersRouter({ db }: AppContext) {
     if (!user || !user.onboardedAt || user.status !== "ACTIVE") throw notFound("Person");
     return user;
   }
+
+  /** Search people by username or name (Discover). */
+  router.get("/", async (req, res) => {
+    res.json(await searchMembers(db, req.user?.id, parse(userSearchQuerySchema, req.query)));
+  });
 
   router.get("/:username", async (req, res) => {
     const user = await findMember(stringParam(req, "username"));
