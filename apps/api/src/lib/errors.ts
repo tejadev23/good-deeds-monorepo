@@ -16,3 +16,4 @@ export const notFound = (what = "Resource") => new HttpError(404, "not_found", `
 export const conflict = (message: string) => new HttpError(409, "conflict", message);
 export const tooMany = (message: string) => new HttpError(429, "rate_limited", message);
 export const needsOnboarding = () => new HttpError(403, "onboarding_required", "Finish setting up your profile first");
+export const unavailable = (message: string) => new HttpError(503, "unavailable", message);

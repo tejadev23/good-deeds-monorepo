@@ -41,6 +41,17 @@ Guards: 🌐 anyone · 🔑 signed in · 👤 signed in + onboarded · 🛡 admi
 
 Images are uploaded by the client straight to Firebase Storage under `users/<firebase uid>/…`; the deed body sends `{ storagePath, url, width?, height? }`. The API rejects paths outside the author's folder.
 
+## Uploads
+| Method | Path | | Notes |
+| --- | --- | --- | --- |
+| POST | `/uploads/sign` | 👤 | `{ kind: deeds \| avatar \| cover }` → `UploadSignatureDto` |
+
+Photos go straight from the client to Cloudinary. Ask for a signature, then POST the file to `uploadUrl` as
+multipart form data with `file` plus every key in `params` (unchanged, they're signed). Check the file against
+`allowedFormats` and `maxFileBytes` first — Cloudinary can't enforce the size per signature. A signature is valid
+for `expiresIn` seconds. Uploads land in `gd/users/<firebase uid>/<kind>/`. Answers `503 unavailable` if the
+server has no Cloudinary credentials.
+
 ## Notifications
 | Method | Path | | |
 | --- | --- | --- | --- |

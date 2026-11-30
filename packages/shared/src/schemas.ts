@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { CATEGORIES, LIMITS, RESERVED_USERNAMES, USERNAME_PATTERN } from "./constants";
+import { CATEGORIES, LIMITS, RESERVED_USERNAMES, UPLOAD_KINDS, USERNAME_PATTERN } from "./constants";
 
 const isoDate = z.string().regex(/^\d{4}-\d{2}-\d{2}$/, "Use YYYY-MM-DD");
 const trimmed = (max: number) => z.string().trim().max(max);
@@ -75,8 +75,11 @@ export const deviceTokenSchema = z.object({
   platform: z.enum(["IOS", "ANDROID", "WEB"]),
 });
 
+export const uploadSignSchema = z.object({ kind: z.enum(UPLOAD_KINDS) });
+
 export type OnboardingInput = z.infer<typeof onboardingSchema>;
 export type UpdateProfileInput = z.infer<typeof updateProfileSchema>;
 export type CreateDeedInput = z.infer<typeof createDeedSchema>;
 export type FeedQuery = z.infer<typeof feedQuerySchema>;
 export type ReportInput = z.infer<typeof reportSchema>;
+export type UploadSignInput = z.infer<typeof uploadSignSchema>;

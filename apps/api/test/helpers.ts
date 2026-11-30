@@ -18,7 +18,11 @@ const env = loadEnv({
   NODE_ENV: "test",
   DATABASE_URL: process.env.TEST_DATABASE_URL ?? "postgresql://gooddeeds:gooddeeds@localhost:5432/gooddeeds_test",
   ADMIN_EMAILS: "admin@test.dev",
+  CLOUDINARY_CLOUD_NAME: "test-cloud",
+  CLOUDINARY_API_KEY: "test-key",
+  CLOUDINARY_API_SECRET: "test-secret",
 });
+export { env as testEnv };
 export const db = createPrismaClient(env.DATABASE_URL);
 export const app = createApp({ env, db, logger: pino({ level: "silent" }), verifier: fakeVerifier });
 export const api = () => request(app);
@@ -55,4 +59,10 @@ export function deedBody(overrides: Record<string, unknown> = {}) {
     location: "Lakeside",
     ...overrides,
   };
+}
+
+/** A Cloudinary upload result in this person's own folder, as the client would send it. */
+export function uploadedImage(user: Pick<TestUser, "uid">, name = "photo", kind = "deeds") {
+  const storagePath = `gd/users/${user.uid}/${kind}/${name}`;
+  return { storagePath, url: `https://res.cloudinary.com/test-cloud/image/upload/v1712345678/${storagePath}.jpg` };
 }

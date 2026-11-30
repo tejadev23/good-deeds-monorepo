@@ -74,6 +74,29 @@ export interface NotificationDto {
   createdAt: string;
 }
 
+/**
+ * Everything a client needs to upload one photo straight to Cloudinary.
+ * POST `uploadUrl` as multipart form data with `file` plus every key in `params`.
+ * The response's `public_id`, `secure_url`, `width` and `height` become
+ * `{ storagePath, url, width, height }` when creating a deed or updating a profile.
+ */
+export interface UploadSignatureDto {
+  uploadUrl: string;
+  cloudName: string;
+  params: {
+    api_key: string;
+    timestamp: number;
+    folder: string;
+    allowed_formats: string;
+    signature: string;
+  };
+  allowedFormats: string[];
+  /** Clients must check this before uploading; Cloudinary can't enforce it per signature. */
+  maxFileBytes: number;
+  /** Seconds the signature stays valid (Cloudinary rejects timestamps older than an hour). */
+  expiresIn: number;
+}
+
 export interface Page<T> {
   items: T[];
   nextCursor: string | null;
