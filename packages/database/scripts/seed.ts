@@ -28,6 +28,7 @@ function assertSafe() {
 
 /** Easy-to-remember admin for local testing. Only ever exists in the Auth emulator. */
 const ADMIN = { email: "admin@gmail.com", password: "123456", username: "gd_admin", name: "Admin (dev)" };
+const ADMIN_PROFILE = { email: ADMIN.email, username: ADMIN.username, name: ADMIN.name };
 
 interface SeedPerson {
   username: string;
@@ -85,15 +86,16 @@ async function main() {
     for (const person of PEOPLE) {
       const email = `${person.username}@${EMAIL_DOMAIN}`;
       const firebaseUid = await emulatorAccount(email);
-      const data = { ...person, email, onboardedAt: new Date() };
-      const user = await db.user.upsert({ where: { firebaseUid }, update: data, create: { ...data, firebaseUid } });
+      // Match on email: a reset emulator hands out new uids for the same accounts.
+      const data = { ...person, email, firebaseUid, onboardedAt: new Date() };
+      const user = await db.user.upsert({ where: { email }, update: data, create: data });
       ids.set(person.username, user.id);
     }
     const seedIds = [...ids.values()];
 
     const adminUid = await emulatorAccount(ADMIN.email, ADMIN.password);
-    const adminData = { email: ADMIN.email, username: ADMIN.username, name: ADMIN.name, role: "ADMIN" as const, onboardedAt: new Date() };
-    await db.user.upsert({ where: { firebaseUid: adminUid }, update: adminData, create: { ...adminData, firebaseUid: adminUid } });
+    const adminData = { ...ADMIN_PROFILE, firebaseUid: adminUid, role: "ADMIN" as const, onboardedAt: new Date() };
+    await db.user.upsert({ where: { email: ADMIN.email }, update: adminData, create: adminData });
 
     // Recreate the seed people's deeds and connections from scratch.
     await db.deed.deleteMany({ where: { authorId: { in: seedIds } } });

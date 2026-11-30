@@ -28,7 +28,10 @@ const FIREBASE_MESSAGES: Record<string, string> = {
   "auth/popup-blocked": "Your browser blocked the sign-in window. Allow pop-ups and try again.",
   "auth/account-exists-with-different-credential": "You already signed up with this email another way. Use that method.",
   "auth/user-disabled": "This account has been disabled.",
+  "auth/operation-not-allowed": "This sign-in method isn't enabled for this Firebase project.",
 };
+
+const CONFIG_HINT = "Sign-in isn't configured correctly. Check the NEXT_PUBLIC_FIREBASE_* settings (or start the emulator with `pnpm emulators`).";
 
 /** Closing the Google window isn't an error worth showing. */
 const SILENT_CODES = new Set(["auth/popup-closed-by-user", "auth/cancelled-popup-request"]);
@@ -38,7 +41,9 @@ async function friendly<T>(action: () => Promise<T>): Promise<T> {
     return await action();
   } catch (error) {
     if (!(error instanceof FirebaseError)) throw error;
-    const message = SILENT_CODES.has(error.code) ? "" : (FIREBASE_MESSAGES[error.code] ?? "Sign-in failed. Please try again.");
+    const isConfigError = error.code.startsWith("auth/api-key") || error.code === "auth/configuration-not-found" || error.code === "auth/invalid-api-key";
+    const fallback = isConfigError ? CONFIG_HINT : "Sign-in failed. Please try again.";
+    const message = SILENT_CODES.has(error.code) ? "" : (FIREBASE_MESSAGES[error.code] ?? fallback);
     throw new ApiError(0, error.code, message);
   }
 }

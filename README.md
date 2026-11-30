@@ -40,7 +40,7 @@ pnpm install
 # 1. Env files
 cp apps/api/.env.example apps/api/.env
 cp packages/database/.env.example packages/database/.env
-cp apps/web/.env.example apps/web/.env.local   # optional — the defaults already point at the local API + emulator
+cp apps/web/.env.example apps/web/.env.local   # optional: without it the web app uses the local API and Auth emulator
 
 # 2. Start Postgres (skip if you use Homebrew Postgres)
 pnpm db:up
@@ -56,7 +56,7 @@ pnpm db:migrate
 | `apps/api/.env` | `CLOUDINARY_CLOUD_NAME`, `CLOUDINARY_API_KEY`, `CLOUDINARY_API_SECRET` | Staging Cloudinary credentials (ask the team; never commit them). Without them everything works except photo uploads (`POST /v1/uploads/sign` answers 503). |
 | `apps/web/.env.local` | `NEXT_PUBLIC_API_URL` | API base, default `http://localhost:4100/v1` |
 | | `NEXT_PUBLIC_FIREBASE_PROJECT_ID`, `_API_KEY`, `_AUTH_DOMAIN`, `_APP_ID` | Firebase web config. The `demo-good-deeds` defaults are emulator-only. |
-| | `NEXT_PUBLIC_USE_FIREBASE_EMULATORS` | `true` (default in the example) to sign in against the local Auth emulator |
+| | `NEXT_PUBLIC_USE_FIREBASE_EMULATORS` | Sign in against the local Auth emulator. Defaults to on for `demo-` project ids, off otherwise |
 | | `NEXT_PUBLIC_FIREBASE_AUTH_EMULATOR_URL` | Default `http://127.0.0.1:9099` |
 
 ## Every day
