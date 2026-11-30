@@ -70,6 +70,10 @@ export const userSearchQuerySchema = paginationSchema.extend({
     .pipe(z.string().min(1, "Type a name or username").max(60)),
 });
 
+export const suggestedQuerySchema = z.object({
+  limit: z.coerce.number().int().min(1).max(LIMITS.suggestedMax).default(LIMITS.suggestedDefault),
+});
+
 export const commentSchema = z.object({ text: trimmed(LIMITS.comment).min(1) });
 
 export const reportSchema = z.object({

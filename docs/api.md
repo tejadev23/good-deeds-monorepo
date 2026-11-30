@@ -21,6 +21,7 @@ Guards: 🌐 anyone · 🔑 signed in · 👤 signed in + onboarded · 🛡 admi
 | Method | Path | | Notes |
 | --- | --- | --- | --- |
 | GET | `/users?q=` | 🌐 | Search onboarded people by username or name, A→Z. Leading `@` ignored |
+| GET | `/users/suggested?limit=` | 🌐 | `SuggestedUserDto` (+ `recentDeeds`): most deeds in 30 days, then newest members. Skips self, followed, blocked. Limit 1–20 (default 5), `nextCursor` always null |
 | GET | `/users/:username` | 🌐 | Profile + stats + viewer flags |
 | GET | `/users/:username/followers` · `/following` | 🌐 | |
 | PUT / DELETE | `/users/:username/follow` | 👤 | |

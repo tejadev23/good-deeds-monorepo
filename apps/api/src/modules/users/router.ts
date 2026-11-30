@@ -1,5 +1,5 @@
 import { Router } from "express";
-import { paginationSchema, userSearchQuerySchema, type ProfileDto } from "@repo/shared";
+import { paginationSchema, suggestedQuerySchema, userSearchQuerySchema, type ProfileDto } from "@repo/shared";
 import type { AppContext } from "../../context";
 import { currentUser, requireMember } from "../../middleware/auth";
 import { badRequest, notFound } from "../../lib/errors";
@@ -8,7 +8,7 @@ import { nextKeyCursor } from "../../lib/pagination";
 import { toUserSummary, userSummarySelect, NO_VIEWER } from "../../lib/serializers";
 import { parse } from "../../lib/validate";
 import { notify } from "../notifications/notify";
-import { searchMembers } from "./service";
+import { searchMembers, suggestedMembers } from "./service";
 
 export function usersRouter({ db }: AppContext) {
   const router = Router();
@@ -22,6 +22,12 @@ export function usersRouter({ db }: AppContext) {
   /** Search people by username or name (Discover). */
   router.get("/", async (req, res) => {
     res.json(await searchMembers(db, req.user?.id, parse(userSearchQuerySchema, req.query)));
+  });
+
+  /** A few people to follow. Registered before /:username ("suggested" is a reserved username). */
+  router.get("/suggested", async (req, res) => {
+    const { limit } = parse(suggestedQuerySchema, req.query);
+    res.json(await suggestedMembers(db, req.user?.id, limit));
   });
 
   router.get("/:username", async (req, res) => {

@@ -12,6 +12,11 @@ export interface UserSummaryDto {
   avatarUrl: string | null;
 }
 
+/** Someone worth following, with how many deeds they shared in the last 30 days. */
+export interface SuggestedUserDto extends UserSummaryDto {
+  recentDeeds: number;
+}
+
 export interface ProfileDto extends UserSummaryDto {
   bio: string;
   location: string;
