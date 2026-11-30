@@ -115,3 +115,59 @@ describe("GET /v1/users/suggested", () => {
       .expect(400);
   });
 });
+
+describe("GET /v1/deeds?sort=trending", () => {
+  async function postDeed(user: { auth: { Authorization: string } }, title: string, category = "environment") {
+    const res = await api().post("/v1/deeds").set(user.auth).send(deedBody({ title, category })).expect(201);
+    return res.body.id as string;
+  }
+  const titles = (body: { items: { title: string }[] }) => body.items.map((deed) => deed.title);
+
+  it("ranks by likes + comments in the last 7 days, with offset cursors", async () => {
+    const asha = await member("asha");
+    const fans = await Promise.all(["f_one", "f_two", "f_three"].map((name) => member(name)));
+    const quiet = await postDeed(asha, "Quiet deed");
+    const liked = await postDeed(asha, "Liked deed");
+    const loved = await postDeed(asha, "Loved deed");
+    const stale = await postDeed(asha, "Stale deed");
+    await postDeed(asha, "No reactions at all");
+
+    await api().put(`/v1/deeds/${quiet}/like`).set(fans[0]!.auth).expect(204);
+    for (const fan of fans.slice(0, 2)) await api().put(`/v1/deeds/${liked}/like`).set(fan.auth).expect(204);
+    await api().put(`/v1/deeds/${loved}/like`).set(fans[0]!.auth).expect(204);
+    await api().post(`/v1/deeds/${loved}/comments`).set(fans[1]!.auth).send({ text: "Lovely!" }).expect(201);
+    await api().post(`/v1/deeds/${loved}/comments`).set(fans[2]!.auth).send({ text: "So good" }).expect(201);
+    for (const fan of fans) await api().put(`/v1/deeds/${stale}/like`).set(fan.auth).expect(204);
+    await db.like.updateMany({ where: { deedId: stale }, data: { createdAt: new Date(Date.now() - 8 * 86_400_000) } });
+
+    const first = await api().get("/v1/deeds?sort=trending&limit=2").expect(200);
+    expect(titles(first.body)).toEqual(["Loved deed", "Liked deed"]);
+    expect(first.body.nextCursor).toBe("2");
+    const second = await api().get(`/v1/deeds?sort=trending&limit=2&cursor=${first.body.nextCursor}`).expect(200);
+    expect(titles(second.body)).toEqual(["Quiet deed"]);
+    expect(second.body.nextCursor).toBeNull();
+  });
+
+  it("applies feed filters and visibility rules", async () => {
+    const asha = await member("asha");
+    const ravi = await member("ravi");
+    const plants = await postDeed(asha, "Plants deed", "environment");
+    const books = await postDeed(asha, "Books deed", "education");
+    const hidden = await postDeed(ravi, "Ravi deed");
+    for (const id of [plants, books]) await api().put(`/v1/deeds/${id}/like`).set(ravi.auth).expect(204);
+    await api().put(`/v1/deeds/${hidden}/like`).set(asha.auth).expect(204);
+
+    expect(titles((await api().get("/v1/deeds?sort=trending&category=education").expect(200)).body)).toEqual(["Books deed"]);
+
+    await api().put("/v1/users/ravi/block").set(asha.auth).expect(204);
+    await api().delete(`/v1/deeds/${plants}`).set(asha.auth).expect(204);
+    expect(titles((await api().get("/v1/deeds?sort=trending").set(asha.auth).expect(200)).body)).toEqual(["Books deed"]);
+  });
+
+  it("rejects bad cursors and keeps the default sort unchanged", async () => {
+    await api().get("/v1/deeds?sort=trending&cursor=abc").expect(400);
+    await api().get("/v1/deeds?sort=trending&cursor=99999999").expect(400);
+    await api().get("/v1/deeds?sort=popular").expect(400);
+    expect((await api().get("/v1/deeds?sort=trending").expect(200)).body).toEqual({ items: [], nextCursor: null });
+  });
+});

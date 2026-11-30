@@ -31,7 +31,7 @@ Guards: 🌐 anyone · 🔑 signed in · 👤 signed in + onboarded · 🛡 admi
 ## Deeds
 | Method | Path | | Notes |
 | --- | --- | --- | --- |
-| GET | `/deeds` | 🌐 | `scope=all\|following`, `category`, `q`, `author` |
+| GET | `/deeds` | 🌐 | `scope=all\|following`, `category`, `q`, `author`, `sort=recent\|trending` (trending = most likes + comments in the last 7 days; its `nextCursor` is an offset and pages may shift as people react) |
 | POST | `/deeds` | 👤 | `{ title, description, category, activityDate, location?, images?, inspiredById?, challenge? }` · max 5/day |
 | GET | `/deeds/:id` | 🌐 | |
 | DELETE | `/deeds/:id` | 👤 | Author or admin (soft delete) |

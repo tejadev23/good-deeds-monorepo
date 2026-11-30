@@ -56,6 +56,8 @@ export const createDeedSchema = z.object({
 
 export const feedQuerySchema = paginationSchema.extend({
   scope: z.enum(["all", "following"]).default("all"),
+  /** `trending` = most likes + comments in the last 7 days; its cursor is an offset. */
+  sort: z.enum(["recent", "trending"]).default("recent"),
   category: categorySchema.optional(),
   q: z.string().trim().max(80).optional(),
   author: z.string().optional(),

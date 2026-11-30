@@ -9,6 +9,7 @@ import { deedInclude, toDeedDto } from "../../lib/serializers";
 import { parse } from "../../lib/validate";
 import { notify } from "../notifications/notify";
 import { createDeed, deleteDeed, feedWhere, findVisibleDeed, visibleDeedWhere } from "./service";
+import { trendingFeed } from "./trending";
 
 export function deedsRouter({ db, env }: AppContext) {
   const router = Router();
@@ -16,6 +17,7 @@ export function deedsRouter({ db, env }: AppContext) {
   router.get("/", async (req, res) => {
     const query = parse(feedQuerySchema, req.query);
     const viewerId = req.user?.id;
+    if (query.sort === "trending") return res.json(await trendingFeed(db, viewerId, query));
     const rows = await db.deed.findMany({
       where: await feedWhere(db, viewerId, query),
       include: deedInclude(viewerId),

@@ -22,7 +22,7 @@ Read `CLAUDE.md` first (conventions) and `docs/api.md` (current endpoints).
 - [x] `GET /v1/users?q=` — search onboarded people by username/name (for Discover).
 - [x] `GET /v1/users/suggested` — a few people to follow (most deeds in last 30 days, excluding already-followed / self / blocked).
 - [x] Profile avatar/cover via `PATCH /v1/me` using upload results (validate same prefix rules).
-- [ ] Optional: `GET /v1/deeds?sort=trending` (likes+comments in last 7 days) for Discover.
+- [x] Optional: `GET /v1/deeds?sort=trending` (likes+comments in last 7 days) for Discover.
 
 ### 2. Web: Firebase + API client (`apps/web`)
 - [ ] `src/lib/firebase.ts` — init from `NEXT_PUBLIC_FIREBASE_*`; connect to emulators when `NEXT_PUBLIC_USE_FIREBASE_EMULATORS=true`.
