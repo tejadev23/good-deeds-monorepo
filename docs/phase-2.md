@@ -46,7 +46,7 @@ Read `CLAUDE.md` first (conventions) and `docs/api.md` (current endpoints).
 - [ ] Empty states everywhere (a brand-new app has no deeds — make that feel inviting, not broken).
 
 ### 5. Dev experience
-- [ ] `pnpm db:seed` — dev-only script that creates a few emulator users + deeds so local testing isn't empty. Never runs in production.
+- [x] `pnpm db:seed` — dev-only script that creates a few emulator users + deeds so local testing isn't empty. Never runs in production.
 - [ ] README: how to run all three (db, emulators, dev) and the new env vars for web.
 
 ## Done when
