@@ -1,5 +1,5 @@
 import { afterAll, beforeEach, describe, expect, it } from "vitest";
-import { api, db, member, resetDb } from "./helpers";
+import { api, db, member, resetDb, uploadedImage } from "./helpers";
 
 beforeEach(resetDb);
 afterAll(() => db.$disconnect());
@@ -103,5 +103,32 @@ describe("profiles, follows, vouches, blocks", () => {
     await api().patch("/v1/me").set(asha.auth).send({ bio: "Weekend beach cleaner", location: "Kochi" }).expect(200);
     const profile = await api().get("/v1/users/asha").expect(200);
     expect(profile.body).toMatchObject({ bio: "Weekend beach cleaner", location: "Kochi" });
+  });
+
+  it("sets avatar and cover from own Cloudinary uploads only", async () => {
+    const asha = await member("asha");
+    const ravi = await member("ravi");
+    const avatar = uploadedImage(asha, "me", "avatar").url;
+    const cover = uploadedImage(asha, "beach", "cover").url;
+
+    const me = await api().patch("/v1/me").set(asha.auth).send({ avatarUrl: avatar, coverUrl: cover }).expect(200);
+    expect(me.body.avatarUrl).toBe(avatar);
+    expect((await api().get("/v1/users/asha").expect(200)).body).toMatchObject({ avatarUrl: avatar, coverUrl: cover });
+
+    for (const url of [uploadedImage(ravi, "me", "avatar").url, "https://example.com/me.jpg"]) {
+      await api().patch("/v1/me").set(asha.auth).send({ avatarUrl: url }).expect(403);
+      await api().patch("/v1/me").set(asha.auth).send({ coverUrl: url }).expect(403);
+    }
+
+    await api().patch("/v1/me").set(asha.auth).send({ avatarUrl: null, coverUrl: null }).expect(200);
+    expect((await api().get("/v1/users/asha").expect(200)).body).toMatchObject({ avatarUrl: null, coverUrl: null });
+  });
+
+  it("lets an unchanged sign-up photo through a whole-form save", async () => {
+    const asha = await member("asha");
+    const googlePhoto = "https://lh3.googleusercontent.com/a/photo";
+    await db.user.update({ where: { username: "asha" }, data: { avatarUrl: googlePhoto } });
+    await api().patch("/v1/me").set(asha.auth).send({ name: "Asha M", avatarUrl: googlePhoto }).expect(200);
+    await api().patch("/v1/me").set(asha.auth).send({ avatarUrl: "https://lh3.googleusercontent.com/a/other" }).expect(403);
   });
 });

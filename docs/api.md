@@ -12,7 +12,7 @@ Guards: 🌐 anyone · 🔑 signed in · 👤 signed in + onboarded · 🛡 admi
 | GET | `/me` | 🔑 | Creates the account on first call |
 | GET | `/me/username-available?username=` | 🔑 | |
 | POST | `/me/onboarding` | 🔑 | `{ username, name, location?, interests? }` — once |
-| PATCH | `/me` | 👤 | `{ name?, bio?, location?, interests?, avatarUrl?, coverUrl? }` |
+| PATCH | `/me` | 👤 | `{ name?, bio?, location?, interests?, avatarUrl?, coverUrl? }` — a new `avatarUrl`/`coverUrl` must be the `secure_url` of your own upload (kind `avatar`/`cover`); `null` clears; an unchanged URL is accepted |
 | GET | `/me/saved` | 👤 | Saved deeds |
 | PUT | `/me/devices` | 👤 | `{ token, platform }` push token |
 | DELETE | `/me/devices/:token` | 🔑 | |

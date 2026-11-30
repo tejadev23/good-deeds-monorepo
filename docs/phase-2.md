@@ -21,7 +21,7 @@ Read `CLAUDE.md` first (conventions) and `docs/api.md` (current endpoints).
 - [x] Update deed image ownership check to the new folder prefix (`gd/users/<firebaseUid>/`) and accept Cloudinary `res.cloudinary.com/<cloud>/` URLs only.
 - [x] `GET /v1/users?q=` — search onboarded people by username/name (for Discover).
 - [x] `GET /v1/users/suggested` — a few people to follow (most deeds in last 30 days, excluding already-followed / self / blocked).
-- [ ] Profile avatar/cover via `PATCH /v1/me` using upload results (validate same prefix rules).
+- [x] Profile avatar/cover via `PATCH /v1/me` using upload results (validate same prefix rules).
 - [ ] Optional: `GET /v1/deeds?sort=trending` (likes+comments in last 7 days) for Discover.
 
 ### 2. Web: Firebase + API client (`apps/web`)
