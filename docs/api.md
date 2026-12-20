@@ -66,5 +66,20 @@ for `expiresIn` seconds. The account uses Cloudinary's dynamic folder mode, so `
 | Method | Path | | Notes |
 | --- | --- | --- | --- |
 | POST | `/reports` | 👤 | `{ targetType, targetId, reason, details? }` |
+
+## Admin
+Everything under `/admin` needs an admin (🛡). Responses never include emails or Firebase uids. Every change is
+written to the action log (`GET /admin/actions`), as are admins deleting other people's deeds or comments.
+
+| Method | Path | | Notes |
+| --- | --- | --- | --- |
+| GET | `/admin/overview` | 🛡 | `AdminOverviewDto`: totals (members, team accounts, deeds, open reports), weekly active users, signups and deeds per UTC day for the last 30 days (zero-filled, oldest first) |
+| GET | `/admin/users` | 🛡 | `?q=&role=USER\|ADMIN&status=ACTIVE\|SUSPENDED&team=true\|false&cursor=&limit=` → `Page<AdminUserDto>`. `q` matches username or name, or an exact email |
+| PUT · DELETE | `/admin/users/:id/admin` | 🛡 | Grant / remove admin → 204. `403` to remove your own; `409` for the last admin, team accounts or suspended people |
+| PUT · DELETE | `/admin/users/:id/suspend` | 🛡 | Suspend / restore → 204. `403` for yourself; `409` for admins (remove the role first) |
 | GET | `/admin/reports` | 🛡 | Open reports, newest first → `Page<AdminReportDto>` (with a `target` preview: label, author, removed; `null` if the item is gone) |
-| POST | `/admin/reports/:id/resolve` | 🛡 | `{ action: dismiss \| hide_deed \| remove_comment \| suspend_user }` |
+| POST | `/admin/reports/:id/resolve` | 🛡 | `{ action: dismiss \| hide_deed \| remove_comment \| suspend_user }` → 204. Closes every open report on the same item |
+| GET | `/admin/actions` | 🛡 | `?actorId=&targetId=&cursor=&limit=` → `Page<AdminActionDto>`, newest first. `actor: null` means the CLI |
+
+The first admin is made from a terminal with `pnpm admin:grant <email>` (the person must have signed in once).
+`ADMIN_EMAILS` still makes those emails admins on their first sign-in.

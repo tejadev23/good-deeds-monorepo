@@ -1,10 +1,9 @@
 import type { Database, Prisma } from "@repo/database";
-import type { AdminReportDto, Page, ReportTargetDto } from "@repo/shared";
-import { notFound } from "../../lib/errors";
+import type { AdminReportDto, Page, ReportTargetDto, ResolveReportAction } from "@repo/shared";
+import { conflict, forbidden, notFound } from "../../lib/errors";
 import { cursorArgs, toPage } from "../../lib/pagination";
 import { toUserSummary, userSummarySelect } from "../../lib/serializers";
-
-export type ResolveAction = "dismiss" | "hide_deed" | "remove_comment" | "suspend_user";
+import { logAdminAction } from "./log";
 
 const reportInclude = { reporter: { select: userSummarySelect } } satisfies Prisma.ReportInclude;
 type ReportRow = Prisma.ReportGetPayload<{ include: typeof reportInclude }>;
@@ -60,24 +59,46 @@ export async function listOpenReports(db: Database, cursor: string | undefined, 
   return toPage(rows, limit, (row) => toAdminReportDto(row, targets.get(`${row.targetType}:${row.targetId}`)));
 }
 
-/** Applies the moderation action and closes every open report about the same thing. */
-export async function resolveReport(db: Database, adminId: string, reportId: string, action: ResolveAction) {
+/**
+ * Applies the moderation action, closes every open report about the same thing
+ * and logs it. Actions that don't fit the report's target just close it.
+ */
+export async function resolveReport(db: Database, adminId: string, reportId: string, action: ResolveReportAction) {
   const report = await db.report.findUnique({ where: { id: reportId } });
   if (!report) throw notFound("Report");
+  const { targetType, targetId } = report;
+
+  if (action === "suspend_user" && targetType === "USER") {
+    if (targetId === adminId) throw forbidden("You can't suspend yourself");
+    const target = await db.user.findUnique({ where: { id: targetId }, select: { role: true } });
+    if (target?.role === "ADMIN") throw conflict("Remove their admin role before suspending them");
+  }
 
   await db.$transaction(async (tx) => {
-    if (action === "hide_deed" && report.targetType === "DEED") {
-      await tx.deed.update({ where: { id: report.targetId }, data: { status: "HIDDEN" } });
+    let applied = 0;
+    if (action === "hide_deed" && targetType === "DEED") {
+      applied = (await tx.deed.updateMany({ where: { id: targetId }, data: { status: "HIDDEN" } })).count;
     }
-    if (action === "remove_comment" && report.targetType === "COMMENT") {
-      await tx.comment.update({ where: { id: report.targetId }, data: { deletedAt: new Date() } });
+    if (action === "remove_comment" && targetType === "COMMENT") {
+      applied = (await tx.comment.updateMany({ where: { id: targetId, deletedAt: null }, data: { deletedAt: new Date() } })).count;
     }
-    if (action === "suspend_user" && report.targetType === "USER") {
-      await tx.user.update({ where: { id: report.targetId }, data: { status: "SUSPENDED" } });
+    if (action === "suspend_user" && targetType === "USER") {
+      applied = (await tx.user.updateMany({ where: { id: targetId, status: "ACTIVE" }, data: { status: "SUSPENDED" } })).count;
     }
-    await tx.report.updateMany({
-      where: { targetType: report.targetType, targetId: report.targetId, status: "OPEN" },
+    const closed = await tx.report.updateMany({
+      where: { targetType, targetId, status: "OPEN" },
       data: { status: action === "dismiss" ? "DISMISSED" : "RESOLVED", resolvedById: adminId, resolvedAt: new Date() },
     });
+
+    await logAdminAction(tx, {
+      actorId: adminId,
+      action: "RESOLVE_REPORT",
+      targetType: "REPORT",
+      targetId: report.id,
+      details: { resolution: action, reportedType: targetType, reportedId: targetId, reportsClosed: closed.count },
+    });
+    if (action === "suspend_user" && applied > 0) {
+      await logAdminAction(tx, { actorId: adminId, action: "SUSPEND_USER", targetType: "USER", targetId, details: { reportId: report.id } });
+    }
   });
 }

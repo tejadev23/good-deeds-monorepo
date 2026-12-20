@@ -9,6 +9,7 @@ import { commentInclude, toCommentDto } from "../../lib/serializers";
 import { parse } from "../../lib/validate";
 import { notify } from "../notifications/notify";
 import { findVisibleDeed, hiddenAuthorIds } from "../deeds/service";
+import { deleteComment } from "./service";
 
 /** Mounted at /v1/deeds/:id/comments */
 export function deedCommentsRouter({ db }: AppContext) {
@@ -62,12 +63,10 @@ export function commentsRouter({ db }: AppContext) {
     const me = currentUser(req);
     const comment = await db.comment.findFirst({
       where: { id: idParam(req), deletedAt: null },
-      include: { deed: { select: { authorId: true } } },
+      select: { id: true, authorId: true, text: true, deed: { select: { authorId: true } } },
     });
     if (!comment) throw notFound("Comment");
-    const allowed = comment.authorId === me.id || comment.deed.authorId === me.id || me.role === "ADMIN";
-    if (!allowed) throw forbidden();
-    await db.comment.update({ where: { id: comment.id }, data: { deletedAt: new Date() } });
+    await deleteComment(db, me, comment);
     res.status(204).end();
   });
 
