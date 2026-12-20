@@ -14,3 +14,4 @@ coverage
 firebase-debug.log
 firebase-export-*
 .DS_Store
+*.tsbuildinfo

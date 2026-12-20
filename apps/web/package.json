@@ -2,7 +2,7 @@
   "name": "@repo/web",
   "version": "0.1.0",
   "private": true,
-  "description": "Good Deeds 2.0 \u2014 Small actions. A better world.",
+  "description": "Good Deeds 2.0 — Small actions. A better world.",
   "scripts": {
     "dev": "next dev --port 3100",
     "build": "next build",
@@ -21,17 +21,18 @@
     "@radix-ui/react-slot": "^1.5.0",
     "@radix-ui/react-tabs": "^1.2.1",
     "@radix-ui/react-tooltip": "^1.4.1",
+    "@repo/shared": "workspace:*",
     "class-variance-authority": "^0.7.1",
     "clsx": "^2.1.1",
     "date-fns": "^4.4.0",
+    "firebase": "^12.19.0",
     "next": "^16.4.6",
     "react": "^19.3.1",
     "react-dom": "^19.3.1",
     "solar-icon-set": "^2.0.1",
     "sonner": "^2.0.8",
     "tailwind-merge": "^3.7.0",
-    "zustand": "^5.1.0",
-    "@repo/shared": "workspace:*"
+    "zustand": "^5.1.0"
   },
   "devDependencies": {
     "@tailwindcss/postcss": "^4.3.5",

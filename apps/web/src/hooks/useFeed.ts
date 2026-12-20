@@ -1,31 +1,21 @@
 "use client";
 
-import { useMemo } from "react";
+import { useShallow } from "zustand/react/shallow";
 
-import { filterDeeds, followingIds } from "@/lib/selectors";
-import { useDeedStore } from "@/store/deedStore";
+import { services } from "@/services";
 import { useFeedStore } from "@/store/feedStore";
-import { useUserStore } from "@/store/userStore";
+import { LIST_KEYS } from "@/store/listKeys";
 
-import { useCurrentUserId } from "./useCurrentUser";
-import { useUsersById } from "./useUsersById";
+import { useDeedList } from "./useCursorList";
 
+/** The community feed (All / Following, optional category), loaded a page at a time. */
 export function useFeed() {
-  const viewerId = useCurrentUserId();
-  const { deeds, status } = useDeedStore();
-  const follows = useUserStore((s) => s.follows);
-  const usersById = useUsersById();
-  const filters = useFeedStore();
-
-  const following = useMemo(() => (viewerId ? followingIds(follows, viewerId) : new Set<string>()), [follows, viewerId]);
-
-  const items = useMemo(
-    () =>
-      filterDeeds(deeds, usersById, { category: filters.category, scope: filters.scope }, new Set([...following, viewerId ?? ""])),
-    [deeds, usersById, filters.category, filters.scope, following, viewerId],
+  const filters = useFeedStore(
+    useShallow((s) => ({ category: s.category, scope: s.scope, setCategory: s.setCategory, setScope: s.setScope })),
   );
-
-  const isFiltered = filters.category !== "all";
-
-  return { items, status, filters, isFiltered };
+  const { scope, category } = filters;
+  const list = useDeedList(LIST_KEYS.feed(scope, category), (cursor) =>
+    services.deeds.list({ scope, category: category === "all" ? undefined : category }, cursor),
+  );
+  return { ...list, filters, isFiltered: category !== "all" };
 }

@@ -1,5 +1,7 @@
 import type { Database, Prisma, User } from "@repo/database";
 import { LIMITS, type CreateDeedInput, type FeedQuery } from "@repo/shared";
+import type { Env } from "../../config/env";
+import { assertOwnImage } from "../../lib/cloudinary";
 import { badRequest, forbidden, notFound, tooMany } from "../../lib/errors";
 import { deedInclude } from "../../lib/serializers";
 import { notify } from "../notifications/notify";
@@ -58,7 +60,7 @@ export async function findVisibleDeed(db: Database, id: string, viewerId: string
   return deed;
 }
 
-export async function createDeed(db: Database, author: User, input: CreateDeedInput) {
+export async function createDeed(db: Database, env: Env, author: User, input: CreateDeedInput) {
   const since = new Date(Date.now() - 24 * 60 * 60 * 1000);
   const recent = await db.deed.count({ where: { authorId: author.id, createdAt: { gte: since } } });
   if (recent >= LIMITS.deedsPerDay) {
@@ -69,11 +71,8 @@ export async function createDeed(db: Database, author: User, input: CreateDeedIn
   const tomorrow = new Date(Date.now() + 24 * 60 * 60 * 1000);
   if (activityDate > tomorrow) throw badRequest("A deed can't happen in the future");
 
-  // Images must be uploaded into the author's own storage folder.
-  const ownPrefix = `users/${author.firebaseUid}/`;
-  if (input.images.some((image) => !image.storagePath.startsWith(ownPrefix))) {
-    throw forbidden("Images must be uploaded from your own account");
-  }
+  // Images must be Cloudinary uploads into the author's own folder.
+  for (const image of input.images) assertOwnImage(env, author.firebaseUid, image);
 
   let inspiredBy: { id: string; authorId: string } | null = null;
   if (input.inspiredById) {

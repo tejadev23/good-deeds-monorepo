@@ -5,6 +5,7 @@ import type { AppContext } from "../../context";
 import { currentUser, requireAuth, requireMember } from "../../middleware/auth";
 import { conflict, forbidden } from "../../lib/errors";
 import { parse } from "../../lib/validate";
+import { updateProfile } from "./service";
 
 function toMeDto(user: User): MeDto {
   return {
@@ -18,7 +19,7 @@ function toMeDto(user: User): MeDto {
   };
 }
 
-export function meRouter({ db }: AppContext) {
+export function meRouter({ db, env }: AppContext) {
   const router = Router();
   router.use(requireAuth);
 
@@ -53,8 +54,7 @@ export function meRouter({ db }: AppContext) {
   });
 
   router.patch("/", requireMember, async (req, res) => {
-    const input = parse(updateProfileSchema, req.body);
-    const user = await db.user.update({ where: { id: currentUser(req).id }, data: input });
+    const user = await updateProfile(db, env, currentUser(req), parse(updateProfileSchema, req.body));
     res.json(toMeDto(user));
   });
 

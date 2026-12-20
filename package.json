@@ -12,6 +12,7 @@
     "db:migrate": "pnpm --filter @repo/database migrate",
     "db:generate": "pnpm --filter @repo/database generate",
     "db:studio": "pnpm --filter @repo/database studio",
+    "db:seed": "pnpm --filter @repo/database seed",
     "emulators": "PATH=\"/opt/homebrew/opt/openjdk@21/bin:$PATH\" firebase emulators:start --only auth,storage --project demo-good-deeds --import=.firebase-data --export-on-exit"
   },
   "devDependencies": {

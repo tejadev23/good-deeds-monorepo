@@ -1,43 +1,83 @@
 "use client";
 
-import { useMemo } from "react";
+import { useCallback, useEffect, useState } from "react";
+import { toast } from "sonner";
 
-import { earnedBadges } from "@/lib/recognition";
-import { computeUserStats, followerIds, followingIds, likeCount } from "@/lib/selectors";
-import { useChallengeStore } from "@/store/challengeStore";
-import { useDeedStore } from "@/store/deedStore";
-import { useHelpStore } from "@/store/helpStore";
+import { errorMessage, services } from "@/services";
+import { LIST_KEYS } from "@/store/listKeys";
 import { useUserStore } from "@/store/userStore";
 
+import { useDeedList, usePeopleList } from "./useCursorList";
+
+/** A person's profile and their deeds. */
 export function useProfile(username: string) {
-  const users = useUserStore((s) => s.users);
-  const follows = useUserStore((s) => s.follows);
-  const usersStatus = useUserStore((s) => s.status);
-  const deeds = useDeedStore((s) => s.deeds);
-  const deedsStatus = useDeedStore((s) => s.status);
-  const challenges = useChallengeStore((s) => s.challenges);
-  const helpRequests = useHelpStore((s) => s.requests);
+  const profile = useUserStore((s) => s.profiles[username]);
+  const status = useUserStore((s) => (username ? (s.profileStatus[username] ?? "idle") : "missing"));
+  const reload = useCallback(() => {
+    if (username) void useUserStore.getState().loadProfile(username);
+  }, [username]);
+  useEffect(reload, [reload]);
 
-  const user = useMemo(() => users.find((u) => u.username === username) ?? null, [users, username]);
+  const deeds = useDeedList(profile ? LIST_KEYS.author(username) : null, (cursor) => services.deeds.list({ author: username }, cursor));
+  return { profile, status, reload, deeds };
+}
 
-  return useMemo(() => {
-    if (!user) return { user: null, status: usersStatus } as const;
-    const ownDeeds = deeds.filter((d) => d.authorId === user.id);
-    const stats = computeUserStats(user.id, deeds, follows, { challenges, helpRequests });
-    const followerSet = followerIds(follows, user.id);
-    const followingSet = followingIds(follows, user.id);
-    const featured =
-      ownDeeds.find((d) => d.id === user.featuredDeedId) ?? [...ownDeeds].sort((a, b) => likeCount(b) - likeCount(a))[0] ?? null;
+export type FollowTab = "followers" | "following";
 
-    return {
-      user,
-      status: deedsStatus,
-      stats,
-      deeds: ownDeeds,
-      featured,
-      badges: earnedBadges(stats),
-      followers: users.filter((u) => followerSet.has(u.id)),
-      following: users.filter((u) => followingSet.has(u.id)),
-    } as const;
-  }, [user, users, deeds, follows, usersStatus, deedsStatus, challenges, helpRequests]);
+/** Followers / following for the profile dialog. Loads only the open tab. */
+export function useFollowList(username: string, tab: FollowTab | null) {
+  const followers = usePeopleList(tab === "followers" ? LIST_KEYS.followers(username) : null, (cursor) =>
+    services.users.followers(username, cursor),
+  );
+  const following = usePeopleList(tab === "following" ? LIST_KEYS.following(username) : null, (cursor) =>
+    services.users.following(username, cursor),
+  );
+  return tab === "following" ? following : followers;
+}
+
+/** Follow / unfollow. `initial` is used until the store knows better (e.g. suggestions are never followed). */
+export function useFollow(username: string, initial = false) {
+  const following = useUserStore((s) => s.following[username]) ?? initial;
+  const [pending, setPending] = useState(false);
+
+  const toggle = async () => {
+    setPending(true);
+    try {
+      await useUserStore.getState().setFollowing(username, !following);
+    } catch (error) {
+      toast.error(errorMessage(error));
+    } finally {
+      setPending(false);
+    }
+  };
+
+  return { following, pending, toggle };
+}
+
+/** Vouch and block on someone else's profile. */
+export function useProfileActions(username: string) {
+  const [pending, setPending] = useState<"vouch" | "block" | null>(null);
+
+  const run = async (kind: "vouch" | "block", action: () => Promise<void>, success: string) => {
+    setPending(kind);
+    try {
+      await action();
+      toast.success(success);
+      return true;
+    } catch (error) {
+      toast.error(errorMessage(error));
+      return false;
+    } finally {
+      setPending(null);
+    }
+  };
+
+  const store = useUserStore.getState;
+  return {
+    pending,
+    setVouched: (vouch: boolean) =>
+      run("vouch", () => store().setVouched(username, vouch), vouch ? "Thanks for vouching for them" : "Vouch removed"),
+    setBlocked: (block: boolean) =>
+      run("block", () => store().setBlocked(username, block), block ? "Blocked. You won't see each other's deeds." : "Unblocked"),
+  };
 }

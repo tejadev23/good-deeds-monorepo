@@ -1,91 +1,110 @@
 import { create } from "zustand";
 
-import { services } from "@/services";
-import type { Comment, Deed, NewDeedInput } from "@/types";
+import { isApiError, services } from "@/services";
+import type { CreateDeedInput } from "@repo/shared";
+import type { Deed } from "@/types";
 
+import { LIST_KEYS } from "./listKeys";
+import { useListStore } from "./listStore";
 import type { LoadStatus } from "./types";
 
+type DetailStatus = LoadStatus | "missing";
+type Reaction = "liked" | "saved" | "confirmed";
+const COUNT_FOR: Record<Reaction, keyof Deed["counts"]> = { liked: "likes", saved: "saves", confirmed: "confirmations" };
+
 interface DeedState {
-  deeds: Deed[];
-  comments: Comment[];
-  savedIds: string[];
-  status: LoadStatus;
-  load: (viewerId: string) => Promise<void>;
-  toggleLike: (deedId: string, userId: string) => Promise<void>;
-  toggleSave: (deedId: string, userId: string) => Promise<boolean>;
-  addComment: (deedId: string, userId: string, text: string) => Promise<void>;
-  createDeed: (userId: string, input: NewDeedInput) => Promise<Deed>;
-  removeDeed: (deedId: string, userId: string) => Promise<void>;
+  /** Every deed the app has seen, by id — lists and pages read from here. */
+  byId: Record<string, Deed>;
+  detail: Record<string, DetailStatus>;
+  keep: (deeds: Deed[]) => void;
+  fetch: (id: string) => Promise<void>;
+  /** Optimistic like / save / "I was there", rolled back if the API refuses. */
+  react: (id: string, reaction: Reaction, on: boolean) => Promise<void>;
+  bumpComments: (id: string, delta: number) => void;
+  create: (input: CreateDeedInput) => Promise<Deed>;
+  remove: (id: string) => Promise<void>;
+  reset: () => void;
 }
 
-const replaceDeed = (deeds: Deed[], next: Deed) => deeds.map((d) => (d.id === next.id ? next : d));
+const SETTERS: Record<Reaction, (id: string, on: boolean) => Promise<void>> = {
+  liked: (id, on) => services.deeds.setLiked(id, on),
+  saved: (id, on) => services.deeds.setSaved(id, on),
+  confirmed: (id, on) => services.deeds.setConfirmed(id, on),
+};
 
-export const useDeedStore = create<DeedState>((set, get) => ({
-  deeds: [],
-  comments: [],
-  savedIds: [],
-  status: "idle",
+export const useDeedStore = create<DeedState>((set, get) => {
+  const update = (id: string, change: (deed: Deed) => Deed) => {
+    const deed = get().byId[id];
+    if (deed) set({ byId: { ...get().byId, [id]: change(deed) } });
+  };
 
-  load: async (viewerId) => {
-    set({ status: get().deeds.length ? "ready" : "loading" });
-    try {
-      const [deeds, comments, savedIds] = await Promise.all([
-        services.deeds.list(),
-        services.deeds.listComments(),
-        services.deeds.listSaved(viewerId),
-      ]);
-      set({ deeds, comments, savedIds, status: "ready" });
-    } catch {
-      set({ status: "error" });
-    }
-  },
+  return {
+    byId: {},
+    detail: {},
 
-  toggleLike: async (deedId, userId) => {
-    const previous = get().deeds;
-    const deed = previous.find((d) => d.id === deedId);
-    if (!deed) return;
-    const liked = deed.likedBy.includes(userId);
-    const optimistic = { ...deed, likedBy: liked ? deed.likedBy.filter((id) => id !== userId) : [...deed.likedBy, userId] };
-    set({ deeds: replaceDeed(previous, optimistic) });
-    try {
-      const updated = await services.deeds.toggleLike(deedId, userId);
-      set({ deeds: replaceDeed(get().deeds, updated) });
-    } catch (error) {
-      set({ deeds: previous });
-      throw error;
-    }
-  },
+    keep: (deeds) => {
+      if (deeds.length) set({ byId: { ...get().byId, ...Object.fromEntries(deeds.map((deed) => [deed.id, deed])) } });
+    },
 
-  toggleSave: async (deedId, userId) => {
-    const previous = get().savedIds;
-    const willSave = !previous.includes(deedId);
-    set({ savedIds: willSave ? [deedId, ...previous] : previous.filter((id) => id !== deedId) });
-    try {
-      set({ savedIds: await services.deeds.toggleSave(deedId, userId) });
-      return willSave;
-    } catch (error) {
-      set({ savedIds: previous });
-      throw error;
-    }
-  },
+    fetch: async (id) => {
+      set({ detail: { ...get().detail, [id]: get().byId[id] ? "ready" : "loading" } });
+      try {
+        const deed = await services.deeds.get(id);
+        get().keep([deed]);
+        set({ detail: { ...get().detail, [id]: "ready" } });
+      } catch (error) {
+        set({ detail: { ...get().detail, [id]: isApiError(error) && error.status === 404 ? "missing" : "error" } });
+      }
+    },
 
-  addComment: async (deedId, userId, text) => {
-    const comment = await services.deeds.addComment(deedId, userId, text);
-    set({ comments: [...get().comments, comment] });
-  },
+    react: async (id, reaction, on) => {
+      const before = get().byId[id];
+      if (!before || before.viewer[reaction] === on) return;
+      const count = COUNT_FOR[reaction];
+      update(id, (deed) => ({
+        ...deed,
+        viewer: { ...deed.viewer, [reaction]: on },
+        counts: { ...deed.counts, [count]: Math.max(0, deed.counts[count] + (on ? 1 : -1)) },
+      }));
+      try {
+        await SETTERS[reaction](id, on);
+      } catch (error) {
+        update(id, (deed) => ({ ...deed, viewer: before.viewer, counts: { ...deed.counts, [count]: before.counts[count] } }));
+        throw error;
+      }
+      if (reaction === "saved") {
+        const lists = useListStore.getState();
+        if (on) lists.prepend(LIST_KEYS.saved, id);
+        else lists.removeFrom(LIST_KEYS.saved, id);
+      }
+    },
 
-  createDeed: async (userId, input) => {
-    const deed = await services.deeds.create(userId, input);
-    set({ deeds: [deed, ...get().deeds] });
-    return deed;
-  },
+    bumpComments: (id, delta) => update(id, (deed) => ({ ...deed, counts: { ...deed.counts, comments: Math.max(0, deed.counts.comments + delta) } })),
 
-  removeDeed: async (deedId, userId) => {
-    await services.deeds.remove(deedId, userId);
-    set({
-      deeds: get().deeds.filter((d) => d.id !== deedId),
-      comments: get().comments.filter((c) => c.deedId !== deedId),
-      savedIds: get().savedIds.filter((id) => id !== deedId),
-    });
-  },
-}));
+    create: async (input) => {
+      const deed = await services.deeds.create(input);
+      get().keep([deed]);
+      const lists = useListStore.getState();
+      for (const scope of ["all", "following"] as const) {
+        lists.prepend(LIST_KEYS.feed(scope, "all"), deed.id);
+        lists.prepend(LIST_KEYS.feed(scope, deed.category), deed.id);
+      }
+      lists.prepend(LIST_KEYS.author(deed.author.username), deed.id);
+      if (deed.inspiredBy) {
+        lists.prepend(LIST_KEYS.ripples(deed.inspiredBy.id), deed.id);
+        update(deed.inspiredBy.id, (origin) => ({ ...origin, counts: { ...origin.counts, ripples: origin.counts.ripples + 1 } }));
+      }
+      return deed;
+    },
+
+    remove: async (id) => {
+      await services.deeds.remove(id);
+      useListStore.getState().removeId(id);
+      const { [id]: _removed, ...rest } = get().byId;
+      set({ byId: rest, detail: { ...get().detail, [id]: "missing" } });
+    },
+
+    reset: () => set({ byId: {}, detail: {} }),
+  };
+});
+

@@ -1,5 +1,7 @@
 import { ROUTES } from "@/config/routes";
-import type { AppNotification, Challenge, Deed, HelpRequest, User } from "@/types";
+import type { AppNotification } from "@/types";
+
+export type NotificationType = AppNotification["type"];
 
 export interface NotificationView {
   lead: string;
@@ -8,48 +10,24 @@ export interface NotificationView {
   href: string;
 }
 
-export interface NotificationContext {
-  actor?: User;
-  deed?: Deed;
-  helpRequest?: HelpRequest;
-  challenge?: Challenge;
-}
+const deedHref = (n: AppNotification, hash = "") => (n.deedId ? `${ROUTES.deed(n.deedId)}${hash}` : ROUTES.feed);
+const actorHref = (n: AppNotification) => (n.actor ? ROUTES.profile(n.actor.username) : ROUTES.discover);
+
+/** Copy and destination per type. Phase 3 types (help, challenges, milestones) fall back to their message. */
+const DESCRIBE: Partial<Record<NotificationType, (n: AppNotification) => Omit<NotificationView, "lead">>> = {
+  LIKE: (n) => ({ body: "appreciated your deed", href: deedHref(n) }),
+  COMMENT: (n) => ({ body: "commented on your deed", quote: n.message ?? undefined, href: deedHref(n, "#comments") }),
+  FOLLOW: (n) => ({ body: "started following you", href: actorHref(n) }),
+  RIPPLE: (n) => ({ body: "was inspired by your deed and shared their own", href: deedHref(n) }),
+  CONFIRMATION: (n) => ({ body: "confirmed they were there for your deed", href: deedHref(n) }),
+  VOUCH: (n) => ({ body: "vouched that you do real good", href: actorHref(n) }),
+};
 
 /** Turns a notification into display copy and a destination link. */
-export function describeNotification(n: AppNotification, { actor, deed, helpRequest, challenge }: NotificationContext): NotificationView {
-  const lead = actor?.name ?? "Good Deeds";
-  const deedTitle = deed ? `“${deed.title}”` : "your deed";
-  const deedHref = deed ? ROUTES.deed(deed.id) : ROUTES.feed;
-
-  switch (n.type) {
-    case "like":
-      return { lead, body: `appreciated ${deedTitle}`, href: deedHref };
-    case "comment":
-      return { lead, body: `commented on ${deedTitle}`, quote: n.message, href: deed ? `${deedHref}#comments` : ROUTES.feed };
-    case "follow":
-      return { lead, body: "started following you", href: actor ? ROUTES.profile(actor.username) : ROUTES.discover };
-    case "community":
-      return { lead, body: n.message ?? "shared a community activity", href: ROUTES.discover };
-    case "milestone":
-      return { lead: "Milestone", body: n.message ?? "One of your deeds is inspiring people", href: deedHref };
-    case "ripple":
-      return { lead, body: `was inspired by “${n.message ?? "your deed"}” and shared ${deedTitle}`, href: deedHref };
-    case "help":
-      return {
-        lead,
-        body: `offered to help with “${helpRequest?.title ?? "your request"}”`,
-        quote: n.message,
-        href: helpRequest ? ROUTES.helpRequest(helpRequest.id) : ROUTES.help,
-      };
-    case "challenge":
-      return {
-        lead: challenge?.title ?? n.message ?? "Challenge",
-        body: "is moving — add your deed and keep the momentum going",
-        href: challenge ? ROUTES.challenge(challenge.id) : ROUTES.challenges,
-      };
-    default:
-      return { lead, body: n.message ?? "", href: ROUTES.feed };
-  }
+export function describeNotification(n: AppNotification): NotificationView {
+  const lead = n.actor?.name ?? "Good Deeds";
+  const describe = DESCRIBE[n.type];
+  return describe ? { lead, ...describe(n) } : { lead, body: n.message ?? "", href: deedHref(n) };
 }
 
 export function notificationGroup(createdAt: string): "Today" | "This week" | "Earlier" {

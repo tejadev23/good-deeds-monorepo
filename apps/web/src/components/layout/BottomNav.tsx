@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { usePathname, useSearchParams } from "next/navigation";
 
-import { useCurrentUser } from "@/hooks/useCurrentUser";
+import { useMe } from "@/hooks/useSession";
 import { cn } from "@/lib/utils";
 
 import { isNavActive, NAV_ITEMS } from "./nav-items";
@@ -14,8 +14,9 @@ const MOBILE_KEYS = ["feed", "discover", "create", "notifications", "profile"] a
 export function BottomNav() {
   const pathname = usePathname();
   const search = useSearchParams();
-  const user = useCurrentUser();
-  if (!user) return null;
+  const user = useMe();
+  if (!user?.username) return null;
+  const username = user.username;
 
   const items = MOBILE_KEYS.map((key) => NAV_ITEMS.find((item) => item.key === key)!);
 
@@ -26,7 +27,7 @@ export function BottomNav() {
     >
       <ul className="mx-auto flex h-16 max-w-md items-center justify-around px-2">
         {items.map((item) => {
-          const href = item.href(user.username);
+          const href = item.href(username);
           const active = isNavActive(pathname, search, href);
           const Icon = item.icon;
           const isCreate = item.key === "create";

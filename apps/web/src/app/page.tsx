@@ -1,20 +1,12 @@
 "use client";
 
-import { useEffect } from "react";
-import { useRouter } from "next/navigation";
-
+import { SessionError } from "@/components/auth/SessionError";
 import { ShellSkeleton } from "@/components/layout/ShellSkeleton";
-import { ROUTES } from "@/config/routes";
-import { useSessionStore } from "@/store/sessionStore";
+import { useRouteGuard } from "@/hooks/useSession";
 
+/** Sends people to the feed, onboarding or sign-in. */
 export default function HomePage() {
-  const router = useRouter();
-  const { status, restore } = useSessionStore();
-
-  useEffect(() => {
-    if (status === "checking") void restore();
-    else router.replace(status === "authenticated" ? ROUTES.feed : ROUTES.login);
-  }, [status, restore, router]);
-
+  const { status } = useRouteGuard("home");
+  if (status === "error") return <SessionError />;
   return <ShellSkeleton label="Welcome to Good Deeds" />;
 }

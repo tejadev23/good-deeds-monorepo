@@ -1,5 +1,5 @@
 {
   "extends": "../../tsconfig.base.json",
   "compilerOptions": { "types": ["node"], "noEmit": true },
-  "include": ["src", "generated", "prisma.config.ts"]
+  "include": ["src", "generated", "scripts", "prisma.config.ts"]
 }

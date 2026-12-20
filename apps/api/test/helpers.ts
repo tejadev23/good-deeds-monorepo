@@ -18,7 +18,11 @@ const env = loadEnv({
   NODE_ENV: "test",
   DATABASE_URL: process.env.TEST_DATABASE_URL ?? "postgresql://gooddeeds:gooddeeds@localhost:5432/gooddeeds_test",
   ADMIN_EMAILS: "admin@test.dev",
+  CLOUDINARY_CLOUD_NAME: "test-cloud",
+  CLOUDINARY_API_KEY: "test-key",
+  CLOUDINARY_API_SECRET: "test-secret",
 });
+export { env as testEnv };
 export const db = createPrismaClient(env.DATABASE_URL);
 export const app = createApp({ env, db, logger: pino({ level: "silent" }), verifier: fakeVerifier });
 export const api = () => request(app);
@@ -31,6 +35,7 @@ export async function resetDb() {
 }
 
 export interface TestUser {
+  id: string;
   uid: string;
   username: string;
   auth: { Authorization: string };
@@ -41,7 +46,7 @@ export async function member(username: string, email = `${username}@test.dev`): 
   const auth = { Authorization: `Bearer test:uid-${username}:${email}` };
   const res = await api().post("/v1/me/onboarding").set(auth).send({ username, name: username, interests: ["community"] });
   if (res.status !== 201) throw new Error(`onboarding failed: ${res.status} ${JSON.stringify(res.body)}`);
-  return { uid: `uid-${username}`, username, auth };
+  return { id: res.body.id as string, uid: `uid-${username}`, username, auth };
 }
 
 export const today = () => new Date().toISOString().slice(0, 10);
@@ -55,4 +60,10 @@ export function deedBody(overrides: Record<string, unknown> = {}) {
     location: "Lakeside",
     ...overrides,
   };
+}
+
+/** A Cloudinary upload result in this person's own folder, as the client would send it. */
+export function uploadedImage(user: Pick<TestUser, "uid">, name = "photo", kind = "deeds") {
+  const storagePath = `gd/users/${user.uid}/${kind}/${name}`;
+  return { storagePath, url: `https://res.cloudinary.com/test-cloud/image/upload/v1712345678/${storagePath}.jpg` };
 }

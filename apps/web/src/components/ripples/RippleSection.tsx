@@ -3,22 +3,34 @@
 import Link from "next/link";
 import { StarRingsLinear } from "solar-icon-set";
 
+import { UserAvatar } from "@/components/common/UserAvatar";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { ROUTES } from "@/config/routes";
-import { useCurrentUserId } from "@/hooks/useCurrentUser";
-import { useRipple } from "@/hooks/useRipples";
-import { useUsersById } from "@/hooks/useUsersById";
+import { useRipples } from "@/hooks/useDeed";
+import { formatRelativeTime, pluralize } from "@/lib/format";
 import type { Deed } from "@/types";
 
-import { RippleTree } from "./RippleTree";
+function RippleRow({ deed }: { deed: Deed }) {
+  return (
+    <li>
+      <Link href={ROUTES.deed(deed.id)} className="flex items-center gap-3 rounded-2xl p-2 transition-colors hover:bg-accent">
+        <UserAvatar user={deed.author} size="sm" />
+        <span className="min-w-0 flex-1">
+          <span className="block truncate text-sm font-semibold">{deed.title}</span>
+          <span className="block truncate text-xs text-muted-foreground">
+            {deed.author.name} · {formatRelativeTime(deed.createdAt)}
+          </span>
+        </span>
+      </Link>
+    </li>
+  );
+}
 
+/** Deeds this one inspired, and an invitation to add another. */
 export function RippleSection({ deed }: { deed: Deed }) {
-  const viewerId = useCurrentUserId();
-  const usersById = useUsersById();
-  const { root, rootReach, tree } = useRipple(deed);
-  const isOwner = viewerId === deed.authorId;
-  const hasRipple = rootReach > 0;
+  const ripples = useRipples(deed.id);
+  const count = deed.counts.ripples;
 
   return (
     <Card id="ripples" className="scroll-mt-24 overflow-hidden">
@@ -27,14 +39,25 @@ export function RippleSection({ deed }: { deed: Deed }) {
           <StarRingsLinear size={20} className="text-cat-community" /> Ripples
         </CardTitle>
         <CardDescription>
-          {hasRipple
-            ? `This kindness has spread to ${rootReach} more deed${rootReach === 1 ? "" : "s"} so far.`
+          {count > 0
+            ? `This kindness has inspired ${pluralize(count, "more deed")} so far.`
             : "When someone is inspired by this deed and shares their own, it shows up here."}
         </CardDescription>
       </CardHeader>
-      <CardContent className="space-y-5">
-        {hasRipple && <RippleTree root={root} tree={tree} usersById={usersById} currentId={deed.id} />}
-        {!isOwner && (
+      <CardContent className="space-y-4">
+        {ripples.deeds.length > 0 && (
+          <ul className="space-y-1">
+            {ripples.deeds.map((ripple) => (
+              <RippleRow key={ripple.id} deed={ripple} />
+            ))}
+          </ul>
+        )}
+        {ripples.hasMore && (
+          <Button variant="outline" size="sm" onClick={ripples.loadMore} loading={ripples.loadingMore}>
+            Show more
+          </Button>
+        )}
+        {!deed.viewer.isAuthor && (
           <div className="flex flex-col items-start gap-3 rounded-2xl bg-cat-community-subtle/60 p-4 sm:flex-row sm:items-center">
             <p className="flex-1 text-sm text-foreground/80">Did this inspire you? Do something similar and keep the ripple going.</p>
             <Button asChild size="sm">

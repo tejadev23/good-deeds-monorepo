@@ -1,21 +1,34 @@
 import { z } from "zod";
 
-const envSchema = z.object({
-  NODE_ENV: z.enum(["development", "test", "production"]).default("development"),
-  PORT: z.coerce.number().int().default(4100),
-  DATABASE_URL: z.string().min(1),
-  CORS_ORIGINS: z
-    .string()
-    .default("http://localhost:3100")
-    .transform((value) => value.split(",").map((origin) => origin.trim()).filter(Boolean)),
-  FIREBASE_PROJECT_ID: z.string().default("demo-good-deeds"),
-  FIREBASE_AUTH_EMULATOR_HOST: z.string().optional(),
-  FIREBASE_SERVICE_ACCOUNT_BASE64: z.string().optional(),
-  ADMIN_EMAILS: z
-    .string()
-    .default("")
-    .transform((value) => value.split(",").map((email) => email.trim().toLowerCase()).filter(Boolean)),
-});
+const optional = z.string().trim().optional().transform((value) => value || undefined);
+
+const envSchema = z
+  .object({
+    NODE_ENV: z.enum(["development", "test", "production"]).default("development"),
+    PORT: z.coerce.number().int().default(4100),
+    DATABASE_URL: z.string().min(1),
+    CORS_ORIGINS: z
+      .string()
+      .default("http://localhost:3100")
+      .transform((value) => value.split(",").map((origin) => origin.trim()).filter(Boolean)),
+    FIREBASE_PROJECT_ID: z.string().default("demo-good-deeds"),
+    FIREBASE_AUTH_EMULATOR_HOST: z.string().optional(),
+    FIREBASE_SERVICE_ACCOUNT_BASE64: z.string().optional(),
+    ADMIN_EMAILS: z
+      .string()
+      .default("")
+      .transform((value) => value.split(",").map((email) => email.trim().toLowerCase()).filter(Boolean)),
+    // Cloudinary (photos). Optional locally so the API boots without it; required in production.
+    CLOUDINARY_CLOUD_NAME: optional,
+    CLOUDINARY_API_KEY: optional,
+    CLOUDINARY_API_SECRET: optional,
+  })
+  .refine(
+    (env) =>
+      env.NODE_ENV !== "production" ||
+      Boolean(env.CLOUDINARY_CLOUD_NAME && env.CLOUDINARY_API_KEY && env.CLOUDINARY_API_SECRET),
+    { message: "CLOUDINARY_CLOUD_NAME, CLOUDINARY_API_KEY and CLOUDINARY_API_SECRET are required in production" },
+  );
 
 export type Env = z.infer<typeof envSchema>;
 

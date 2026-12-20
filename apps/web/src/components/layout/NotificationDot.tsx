@@ -6,6 +6,7 @@ import { cn } from "@/lib/utils";
 export function NotificationDot({ className, showCount = true }: { className?: string; showCount?: boolean }) {
   const unread = useUnreadCount();
   if (unread === 0) return null;
+  const label = unread > 9 ? "9+" : String(unread);
   return (
     <span
       className={cn(
@@ -15,7 +16,7 @@ export function NotificationDot({ className, showCount = true }: { className?: s
       )}
       aria-label={`${unread} unread notifications`}
     >
-      {showCount ? (unread > 9 ? "9+" : unread) : null}
+      {showCount && label}
     </span>
   );
 }

@@ -10,14 +10,19 @@ import { Card, CardContent } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
-import { DESCRIPTION_LIMIT, MAX_IMAGES, TITLE_LIMIT, useCreateDeed } from "@/hooks/useCreateDeed";
+import { DESCRIPTION_LIMIT, LOCATION_LIMIT, MAX_IMAGES, TITLE_LIMIT, useCreateDeed, type SubmitPhase } from "@/hooks/useCreateDeed";
 import { toDateInputValue } from "@/lib/format";
 
 import { CategoryPicker } from "./CategoryPicker";
-import { ChallengeField } from "./ChallengeField";
 import { InspiredByPreview } from "./InspiredByPreview";
 import { FieldError } from "./FieldError";
 import { ImageUploader } from "./ImageUploader";
+
+const SUBMIT_LABEL: Record<SubmitPhase, string> = {
+  idle: "Publish deed",
+  uploading: "Uploading photos…",
+  publishing: "Publishing…",
+};
 
 export function CreateDeedForm() {
   const router = useRouter();
@@ -36,7 +41,7 @@ export function CreateDeedForm() {
       }}
       className="space-y-5"
     >
-      {values.inspiredById && <InspiredByPreview deedId={values.inspiredById} onRemove={() => form.setField("inspiredById", "")} />}
+      {form.origin && <InspiredByPreview deed={form.origin} onRemove={() => form.setField("inspiredById", "")} />}
 
       <Card>
         <CardContent className="space-y-5 pt-5">
@@ -115,20 +120,8 @@ export function CreateDeedForm() {
             <Label htmlFor="location">
               <MapPointLinear size={16} /> Location <span className="font-normal text-muted-foreground">(optional)</span>
             </Label>
-            <Input id="location" value={values.location} onChange={(e) => form.setField("location", e.target.value)} placeholder="Neighbourhood, city" maxLength={60} />
+            <Input id="location" value={values.location} onChange={(e) => form.setField("location", e.target.value)} placeholder="Neighbourhood, city" maxLength={LOCATION_LIMIT} />
           </div>
-        </CardContent>
-      </Card>
-
-      <Card>
-        <CardContent className="pt-5">
-          <ChallengeField
-            challengeId={values.challengeId}
-            amount={values.challengeAmount}
-            amountError={errors.challengeAmount}
-            onChallenge={(id) => form.setField("challengeId", id)}
-            onAmount={(a) => form.setField("challengeAmount", a)}
-          />
         </CardContent>
       </Card>
 
@@ -137,7 +130,7 @@ export function CreateDeedForm() {
           Cancel
         </Button>
         <Button type="submit" className="flex-1" loading={form.submitting} disabled={form.processingImages}>
-          {form.submitting ? "Publishing…" : "Publish deed"}
+          {SUBMIT_LABEL[form.phase]}
         </Button>
       </div>
 

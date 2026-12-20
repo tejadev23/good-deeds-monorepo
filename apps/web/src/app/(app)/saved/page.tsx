@@ -1,33 +1,21 @@
 "use client";
 
-import { useMemo } from "react";
 import Link from "next/link";
 import { BookmarkLinear } from "solar-icon-set";
 
 import { EmptyState } from "@/components/common/EmptyState";
+import { ErrorState } from "@/components/common/ErrorState";
 import { PageHeader } from "@/components/common/PageHeader";
 import { FeedSkeleton } from "@/components/deeds/DeedCardSkeleton";
 import { DeedList } from "@/components/deeds/DeedList";
 import { Button } from "@/components/ui/button";
 import { ROUTES } from "@/config/routes";
-import { useDeedStore } from "@/store/deedStore";
-import type { Deed } from "@/types";
+import { useSaved } from "@/hooks/useSaved";
 
-export default function SavedPage() {
-  const { deeds, savedIds, status } = useDeedStore();
-  const saved = useMemo(() => savedIds.map((id) => deeds.find((d) => d.id === id)).filter((d) => d !== undefined), [deeds, savedIds]);
-
-  return (
-    <div className="space-y-6">
-      <PageHeader title="Saved deeds" description="Ideas and stories you want to come back to." />
-      <SavedBody loading={status === "loading"} saved={saved} />
-    </div>
-  );
-}
-
-function SavedBody({ loading, saved }: { loading: boolean; saved: Deed[] }) {
-  if (loading) return <FeedSkeleton count={2} />;
-  if (saved.length === 0) {
+function SavedBody({ saved }: { saved: ReturnType<typeof useSaved> }) {
+  if (saved.status === "loading" || saved.status === "idle") return <FeedSkeleton count={2} />;
+  if (saved.status === "error") return <ErrorState message={saved.error ?? undefined} onRetry={saved.refresh} />;
+  if (saved.deeds.length === 0) {
     return (
       <EmptyState
         icon={BookmarkLinear}
@@ -41,5 +29,15 @@ function SavedBody({ loading, saved }: { loading: boolean; saved: Deed[] }) {
       />
     );
   }
-  return <DeedList deeds={saved} />;
+  return <DeedList deeds={saved.deeds} hasMore={saved.hasMore} loadingMore={saved.loadingMore} error={saved.error} onLoadMore={saved.loadMore} />;
+}
+
+export default function SavedPage() {
+  const saved = useSaved();
+  return (
+    <div className="space-y-6">
+      <PageHeader title="Saved deeds" description="Ideas and stories you want to come back to." />
+      <SavedBody saved={saved} />
+    </div>
+  );
 }

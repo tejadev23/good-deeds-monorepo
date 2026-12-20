@@ -5,9 +5,9 @@ import { GalleryAddLinear } from "solar-icon-set";
 
 import { UserAvatar } from "@/components/common/UserAvatar";
 import { ROUTES } from "@/config/routes";
-import type { User } from "@/types";
+import type { Me } from "@/types";
 
-export function ComposerPrompt({ user }: { user: User }) {
+export function ComposerPrompt({ user }: { user: Me }) {
   return (
     <Link
       href={ROUTES.create}

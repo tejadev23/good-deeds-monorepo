@@ -10,7 +10,9 @@ import { commentsRouter, deedCommentsRouter } from "./modules/comments/router";
 import { deedsRouter, savedRouter } from "./modules/deeds/router";
 import { meRouter } from "./modules/me/router";
 import { notificationsRouter } from "./modules/notifications/router";
-import { adminRouter, reportsRouter } from "./modules/reports/router";
+import { adminRouter } from "./modules/admin/router";
+import { reportsRouter } from "./modules/reports/router";
+import { uploadsRouter } from "./modules/uploads/router";
 import { usersRouter } from "./modules/users/router";
 
 export function createApp(ctx: AppContext) {
@@ -53,6 +55,7 @@ export function createApp(ctx: AppContext) {
   v1.use("/comments", commentsRouter(ctx));
   v1.use("/notifications", notificationsRouter(ctx));
   v1.use("/reports", reportsRouter(ctx));
+  v1.use("/uploads", uploadsRouter(ctx));
   v1.use("/admin", adminRouter(ctx));
   app.use("/v1", v1);
 

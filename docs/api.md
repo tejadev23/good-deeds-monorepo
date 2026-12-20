@@ -12,7 +12,7 @@ Guards: 🌐 anyone · 🔑 signed in · 👤 signed in + onboarded · 🛡 admi
 | GET | `/me` | 🔑 | Creates the account on first call |
 | GET | `/me/username-available?username=` | 🔑 | |
 | POST | `/me/onboarding` | 🔑 | `{ username, name, location?, interests? }` — once |
-| PATCH | `/me` | 👤 | `{ name?, bio?, location?, interests?, avatarUrl?, coverUrl? }` |
+| PATCH | `/me` | 👤 | `{ name?, bio?, location?, interests?, avatarUrl?, coverUrl? }` — a new `avatarUrl`/`coverUrl` must be the `secure_url` of your own upload (kind `avatar`/`cover`); `null` clears; an unchanged URL is accepted |
 | GET | `/me/saved` | 👤 | Saved deeds |
 | PUT | `/me/devices` | 👤 | `{ token, platform }` push token |
 | DELETE | `/me/devices/:token` | 🔑 | |
@@ -20,6 +20,8 @@ Guards: 🌐 anyone · 🔑 signed in · 👤 signed in + onboarded · 🛡 admi
 ## People
 | Method | Path | | Notes |
 | --- | --- | --- | --- |
+| GET | `/users?q=` | 🌐 | Search onboarded people by username or name, A→Z. Leading `@` ignored |
+| GET | `/users/suggested?limit=` | 🌐 | `SuggestedUserDto` (+ `recentDeeds`): most deeds in 30 days, then newest members. Skips self, followed, blocked. Limit 1–20 (default 5), `nextCursor` always null |
 | GET | `/users/:username` | 🌐 | Profile + stats + viewer flags |
 | GET | `/users/:username/followers` · `/following` | 🌐 | |
 | PUT / DELETE | `/users/:username/follow` | 👤 | |
@@ -29,7 +31,7 @@ Guards: 🌐 anyone · 🔑 signed in · 👤 signed in + onboarded · 🛡 admi
 ## Deeds
 | Method | Path | | Notes |
 | --- | --- | --- | --- |
-| GET | `/deeds` | 🌐 | `scope=all\|following`, `category`, `q`, `author` |
+| GET | `/deeds` | 🌐 | `scope=all\|following`, `category`, `q`, `author`, `sort=recent\|trending` (trending = most likes + comments in the last 7 days; its `nextCursor` is an offset and pages may shift as people react) |
 | POST | `/deeds` | 👤 | `{ title, description, category, activityDate, location?, images?, inspiredById?, challenge? }` · max 5/day |
 | GET | `/deeds/:id` | 🌐 | |
 | DELETE | `/deeds/:id` | 👤 | Author or admin (soft delete) |
@@ -39,7 +41,19 @@ Guards: 🌐 anyone · 🔑 signed in · 👤 signed in + onboarded · 🛡 admi
 | POST | `/deeds/:id/comments` | 👤 | `{ text }` · max 30/hour |
 | DELETE | `/comments/:id` | 👤 | Commenter, deed author or admin |
 
-Images are uploaded by the client straight to Firebase Storage under `users/<firebase uid>/…`; the deed body sends `{ storagePath, url, width?, height? }`. The API rejects paths outside the author's folder.
+Images are uploaded by the client straight to Cloudinary (see [Uploads](#uploads)); the deed body sends the upload result as `{ storagePath: public_id, url: secure_url, width?, height? }`. The API rejects anything that isn't an untransformed `https://res.cloudinary.com/<our cloud>/image/upload/…` URL for that exact `public_id` inside the author's `gd/users/<firebase uid>/` folder.
+
+## Uploads
+| Method | Path | | Notes |
+| --- | --- | --- | --- |
+| POST | `/uploads/sign` | 👤 | `{ kind: deeds \| avatar \| cover }` → `UploadSignatureDto` |
+
+Photos go straight from the client to Cloudinary. Ask for a signature, then POST the file to `uploadUrl` as
+multipart form data with `file` plus every key in `params` (unchanged, they're signed). Check the file against
+`allowedFormats` and `maxFileBytes` first — Cloudinary can't enforce the size per signature. A signature is valid
+for `expiresIn` seconds. The account uses Cloudinary's dynamic folder mode, so `params` carries `asset_folder` and
+`public_id_prefix` (both `gd/users/<firebase uid>/<kind>`), never `folder`; the returned `public_id` looks like
+`gd/users/<firebase uid>/<kind>/<random>`. Answers `503 unavailable` if the server has no Cloudinary credentials.
 
 ## Notifications
 | Method | Path | | |
@@ -52,5 +66,5 @@ Images are uploaded by the client straight to Firebase Storage under `users/<fir
 | Method | Path | | Notes |
 | --- | --- | --- | --- |
 | POST | `/reports` | 👤 | `{ targetType, targetId, reason, details? }` |
-| GET | `/admin/reports` | 🛡 | Open reports |
+| GET | `/admin/reports` | 🛡 | Open reports, newest first → `Page<AdminReportDto>` (with a `target` preview: label, author, removed; `null` if the item is gone) |
 | POST | `/admin/reports/:id/resolve` | 🛡 | `{ action: dismiss \| hide_deed \| remove_comment \| suspend_user }` |

@@ -13,8 +13,9 @@ packages/
   shared/     Validation schemas + API types shared by web and API
 ```
 
-Production (set up later): Firebase Auth, Cloud SQL Postgres, Cloud Run (API), Firebase Hosting (web), Cloud Storage (photos).
-Locally everything runs on your Mac: Postgres + Mailpit in Docker and the Firebase emulators — no cloud account needed.
+Production (set up later): Firebase Auth, Cloud SQL Postgres, Cloud Run (API), Firebase Hosting (web), Cloudinary (photos).
+Locally everything runs on your Mac: Postgres (Homebrew or Docker) and the Firebase Auth emulator — no cloud account needed.
+Only photo uploads talk to the internet: they go straight from the browser to the Cloudinary staging cloud.
 
 ## First-time setup
 
@@ -39,23 +40,42 @@ pnpm install
 # 1. Env files
 cp apps/api/.env.example apps/api/.env
 cp packages/database/.env.example packages/database/.env
+cp apps/web/.env.example apps/web/.env.local   # optional: without it the web app uses the local API and Auth emulator
 
 # 2. Start Postgres (skip if you use Homebrew Postgres)
 pnpm db:up
 
-# 3. Create the first migration from the schema (only the very first time; afterwards it just applies)
-pnpm db:migrate --name init
+# 3. Apply the migrations
+pnpm db:migrate
 ```
+
+### Environment variables
+
+| File | Variable | What |
+| --- | --- | --- |
+| `apps/api/.env` | `CLOUDINARY_CLOUD_NAME`, `CLOUDINARY_API_KEY`, `CLOUDINARY_API_SECRET` | Staging Cloudinary credentials (ask the team; never commit them). Without them everything works except photo uploads (`POST /v1/uploads/sign` answers 503). |
+| `apps/web/.env.local` | `NEXT_PUBLIC_API_URL` | API base, default `http://localhost:4100/v1` |
+| | `NEXT_PUBLIC_FIREBASE_PROJECT_ID`, `_API_KEY`, `_AUTH_DOMAIN`, `_APP_ID` | Firebase web config. The `demo-good-deeds` defaults are emulator-only. |
+| | `NEXT_PUBLIC_USE_FIREBASE_EMULATORS` | Sign in against the local Auth emulator. Defaults to on for `demo-` project ids, off otherwise |
+| | `NEXT_PUBLIC_FIREBASE_AUTH_EMULATOR_URL` | Default `http://127.0.0.1:9099` |
 
 ## Every day
 
 Three terminals:
 
 ```bash
-pnpm db:up          # Postgres, if you use Docker
-pnpm emulators      # Firebase Auth + Storage emulators, UI at http://localhost:4000
+pnpm db:up          # Postgres, if you use Docker (Homebrew Postgres is already running)
+pnpm emulators      # Firebase Auth emulator, UI at http://localhost:4000
 pnpm dev            # API on :4100, web on :3100
 ```
+
+Want something to look at? With the emulator running, `pnpm db:seed` adds four dev accounts with deeds,
+follows and comments (sign in as `seed_meera@seed.gooddeeds.test`, password `goodseed123`), plus an admin,
+`admin@gmail.com` / `123456`. It only ever runs against a local database and the emulator.
+
+Signing up with email on the emulator doesn't send real email: the verification and password-reset links
+appear in the `pnpm emulators` terminal and in the emulator UI under **Authentication**. "Continue with
+Google" opens the emulator's fake account picker.
 
 Useful URLs:
 
@@ -64,7 +84,6 @@ Useful URLs:
 | Web app                 | http://localhost:3100        |
 | API health              | http://localhost:4100/health |
 | Firebase emulator UI    | http://localhost:4000        |
-| Mailpit (local inbox)   | http://localhost:8025        |
 | Database browser        | `pnpm db:studio`             |
 
 ## Tests
@@ -86,7 +105,7 @@ TOKEN=$(curl -s -X POST "http://127.0.0.1:9099/identitytoolkit.googleapis.com/v1
 
 curl -H "Authorization: Bearer $TOKEN" localhost:4100/v1/me
 curl -H "Authorization: Bearer $TOKEN" -H 'content-type: application/json' \
-  -X POST localhost:4100/v1/me/onboarding -d '{"username":"me","name":"Me"}'
+  -X POST localhost:4100/v1/me/onboarding -d '{"username":"my_name","name":"Me"}'
 ```
 
 Full endpoint list: [docs/api.md](docs/api.md).
@@ -95,6 +114,6 @@ Full endpoint list: [docs/api.md](docs/api.md).
 
 - ✅ Phase 0 — workspace, local services, schema for the full product
 - ✅ Phase 1 — API core: auth, onboarding, profiles, follows, vouches, blocks, deeds, feed, ripples, likes, saves, "I was there", comments, notifications, reports + moderation
-- ⏳ Phase 2 — web app on the real API (Firebase sign-in, photo uploads, remove demo data)
+- 🚧 Phase 2 — web app on the real API (Firebase sign-in, Cloudinary photo uploads, no demo data) — see [docs/phase-2.md](docs/phase-2.md)
 - ⏳ Phase 3 — challenges, help board, circles endpoints; Cloud setup and first deploy
 - ⏳ Phase 4 — Flutter app
