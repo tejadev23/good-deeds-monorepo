@@ -91,7 +91,10 @@ export interface UploadSignatureDto {
   params: {
     api_key: string;
     timestamp: number;
-    folder: string;
+    /** Media Library folder (Cloudinary dynamic folder mode). */
+    asset_folder: string;
+    /** Prepended to the generated public id; the API only accepts photos whose public id starts with the caller's prefix. */
+    public_id_prefix: string;
     allowed_formats: string;
     signature: string;
   };

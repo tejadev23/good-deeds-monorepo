@@ -27,8 +27,8 @@ export const userUploadPrefix = (firebaseUid: string) => `gd/users/${firebaseUid
 /**
  * Cloudinary's signature: sort the params, join as `key=value&…`, append the
  * secret, SHA-1. Every param the client sends (except file, api_key,
- * cloud_name and resource_type) must be signed, so the folder and formats
- * can't be changed by the client.
+ * cloud_name and resource_type) must be signed, so the folder, public id
+ * prefix and formats can't be changed by the client.
  */
 export function cloudinarySignature(params: Record<string, string | number>, apiSecret: string) {
   const payload = Object.keys(params)
@@ -38,11 +38,20 @@ export function cloudinarySignature(params: Record<string, string | number>, api
   return createHash("sha1").update(payload + apiSecret).digest("hex");
 }
 
+/**
+ * Our Cloudinary account uses dynamic folder mode, where the Media Library
+ * folder (`asset_folder`) and the public id are independent and `folder` must
+ * not be used. We set both to the person's folder: `asset_folder` keeps the
+ * Media Library tidy, `public_id_prefix` makes the public id start with it so
+ * `assertOwnImage` can check ownership from the URL alone.
+ */
 export function signUpload(env: Env, firebaseUid: string, kind: UploadKind, now = Date.now()): UploadSignatureDto {
   const { cloudName, apiKey, apiSecret } = config(env);
+  const folder = `${userUploadPrefix(firebaseUid)}${kind}`;
   const signed = {
     allowed_formats: UPLOAD_FORMATS.join(","),
-    folder: `${userUploadPrefix(firebaseUid)}${kind}`,
+    asset_folder: folder,
+    public_id_prefix: folder,
     timestamp: Math.floor(now / 1000),
   };
   return {

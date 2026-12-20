@@ -20,22 +20,30 @@ describe("POST /v1/uploads/sign", () => {
       allowedFormats: ["jpg", "png", "webp", "heic"],
       maxFileBytes: 10 * 1024 * 1024,
       expiresIn: 3600,
-      params: { api_key: "test-key", folder: "gd/users/uid-asha/deeds", allowed_formats: "jpg,png,webp,heic" },
+      params: {
+        api_key: "test-key",
+        asset_folder: "gd/users/uid-asha/deeds",
+        public_id_prefix: "gd/users/uid-asha/deeds",
+        allowed_formats: "jpg,png,webp,heic",
+      },
     });
     const { timestamp, signature } = res.body.params;
     expect(timestamp).toBeGreaterThanOrEqual(before);
 
     // Independently recompute Cloudinary's signature: sorted params + secret, SHA-1.
-    const payload = `allowed_formats=jpg,png,webp,heic&folder=gd/users/uid-asha/deeds&timestamp=${timestamp}`;
+    const folder = "gd/users/uid-asha/deeds";
+    const payload = `allowed_formats=jpg,png,webp,heic&asset_folder=${folder}&public_id_prefix=${folder}&timestamp=${timestamp}`;
     expect(signature).toBe(createHash("sha1").update(`${payload}test-secret`).digest("hex"));
+    expect(res.body.params).not.toHaveProperty("folder"); // not allowed in dynamic folder mode
     expect(JSON.stringify(res.body)).not.toContain("test-secret");
   });
 
-  it("uses a folder per kind", async () => {
+  it("uses a folder and public id prefix per kind", async () => {
     const asha = await member("asha");
     for (const kind of ["avatar", "cover"]) {
       const res = await api().post("/v1/uploads/sign").set(asha.auth).send({ kind }).expect(200);
-      expect(res.body.params.folder).toBe(`gd/users/uid-asha/${kind}`);
+      expect(res.body.params.asset_folder).toBe(`gd/users/uid-asha/${kind}`);
+      expect(res.body.params.public_id_prefix).toBe(`gd/users/uid-asha/${kind}`);
     }
   });
 
