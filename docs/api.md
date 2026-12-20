@@ -66,5 +66,5 @@ for `expiresIn` seconds. The account uses Cloudinary's dynamic folder mode, so `
 | Method | Path | | Notes |
 | --- | --- | --- | --- |
 | POST | `/reports` | 👤 | `{ targetType, targetId, reason, details? }` |
-| GET | `/admin/reports` | 🛡 | Open reports |
+| GET | `/admin/reports` | 🛡 | Open reports, newest first → `Page<AdminReportDto>` (with a `target` preview: label, author, removed; `null` if the item is gone) |
 | POST | `/admin/reports/:id/resolve` | 🛡 | `{ action: dismiss \| hide_deed \| remove_comment \| suspend_user }` |

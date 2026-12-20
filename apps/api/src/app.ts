@@ -10,7 +10,8 @@ import { commentsRouter, deedCommentsRouter } from "./modules/comments/router";
 import { deedsRouter, savedRouter } from "./modules/deeds/router";
 import { meRouter } from "./modules/me/router";
 import { notificationsRouter } from "./modules/notifications/router";
-import { adminRouter, reportsRouter } from "./modules/reports/router";
+import { adminRouter } from "./modules/admin/router";
+import { reportsRouter } from "./modules/reports/router";
 import { uploadsRouter } from "./modules/uploads/router";
 import { usersRouter } from "./modules/users/router";
 

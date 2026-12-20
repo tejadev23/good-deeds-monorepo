@@ -35,6 +35,7 @@ export async function resetDb() {
 }
 
 export interface TestUser {
+  id: string;
   uid: string;
   username: string;
   auth: { Authorization: string };
@@ -45,7 +46,7 @@ export async function member(username: string, email = `${username}@test.dev`): 
   const auth = { Authorization: `Bearer test:uid-${username}:${email}` };
   const res = await api().post("/v1/me/onboarding").set(auth).send({ username, name: username, interests: ["community"] });
   if (res.status !== 201) throw new Error(`onboarding failed: ${res.status} ${JSON.stringify(res.body)}`);
-  return { uid: `uid-${username}`, username, auth };
+  return { id: res.body.id as string, uid: `uid-${username}`, username, auth };
 }
 
 export const today = () => new Date().toISOString().slice(0, 10);

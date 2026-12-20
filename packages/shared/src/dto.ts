@@ -85,6 +85,37 @@ export interface NotificationDto {
  * The response's `public_id`, `secure_url`, `width` and `height` become
  * `{ storagePath, url, width, height }` when creating a deed or updating a profile.
  */
+export type ReportTargetType = "DEED" | "COMMENT" | "USER" | "HELP_REQUEST";
+export type ReportReason = "SPAM" | "FAKE" | "SELF_PROMOTION" | "INAPPROPRIATE" | "HARASSMENT" | "OTHER";
+export type ReportStatus = "OPEN" | "RESOLVED" | "DISMISSED";
+
+/** What a report points at, so a moderator can judge it without opening it. */
+export interface ReportTargetDto {
+  /** Deed title, comment text or the person's name. */
+  label: string;
+  /** Who wrote the deed or comment; the person themselves for a USER report. */
+  author: UserSummaryDto | null;
+  /** Already deleted, hidden by moderation or suspended. */
+  removed: boolean;
+}
+
+/** A report as admins see it (`GET /v1/admin/reports`). */
+export interface AdminReportDto {
+  id: string;
+  targetType: ReportTargetType;
+  targetId: string;
+  /** null when the reported thing no longer exists. */
+  target: ReportTargetDto | null;
+  reason: ReportReason;
+  details: string | null;
+  status: ReportStatus;
+  reporterId: string;
+  reporter: UserSummaryDto;
+  resolvedById: string | null;
+  resolvedAt: string | null;
+  createdAt: string;
+}
+
 export interface UploadSignatureDto {
   uploadUrl: string;
   cloudName: string;
