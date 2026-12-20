@@ -16,6 +16,7 @@ Package manager: **pnpm**. Task runner: **turbo**. Node 22.
 
 ## Golden rules
 
+- **Read `docs/context.md` before starting any task, and update it when you finish one** (state, decisions, a dated `[cursor]` log line). It is the shared context with the planning chat.
 - **Clients never touch the database.** Web and mobile only call the API. Firebase is used for sign-in and photo storage only.
 - **The API contract lives in `packages/shared`.** Request bodies are zod schemas; responses are `*Dto` types. Change them there first, then the API, then the clients.
 - **Backwards-compatible API changes only** within `/v1` (add fields, never rename or remove). Mobile apps in people's pockets can't be force-updated.
