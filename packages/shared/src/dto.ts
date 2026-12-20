@@ -36,6 +36,8 @@ export interface MeDto {
   name: string;
   avatarUrl: string | null;
   role: "USER" | "ADMIN";
+  /** True while an admin is acting as a team account (`X-Act-As`). */
+  isTeam: boolean;
   onboarded: boolean;
 }
 

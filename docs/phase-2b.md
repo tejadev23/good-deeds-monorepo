@@ -68,19 +68,19 @@ Read `CLAUDE.md` and `docs/context.md` first. Branch: `phase-2b`.
 - [x] Every action asks for confirmation (`ConfirmDialog`) and shows a loading state.
 
 ### B. Team accounts
-- [ ] `isTeam Boolean @default(false)` on `User` (migration ✓). `isTeam` is added to `UserSummaryDto` (an additive change ✓) and to profile and `MeDto`.
-- [ ] A "Team" `<Badge>` next to the name everywhere a name appears: deed card, deed page, comments, profile, people lists, notifications, suggestions and search.
-- [ ] `POST /v1/admin/team-accounts` `{ username, name, bio?, location?, interests? }` → `AdminUserDto`. Creates an onboarded team account and logs `CREATE_TEAM_ACCOUNT`.
-- [ ] `X-Act-As` support in the `authenticate` middleware, plus `ACT_AS` logging, with tests:
+- [x] `isTeam Boolean @default(false)` on `User` (migration). `isTeam` is added to `UserSummaryDto` (an additive change) and to profile and `MeDto`.
+- [x] A "Team" `<Badge>` next to the name everywhere a name appears: deed card, deed page, comments, profile, people lists, notifications, suggestions and search.
+- [x] `POST /v1/admin/team-accounts` `{ username, name, bio?, location?, interests? }` → `AdminUserDto`. Creates an onboarded team account and logs `CREATE_TEAM_ACCOUNT`.
+- [x] `X-Act-As` support in the `authenticate` middleware, plus `ACT_AS` logging, with tests:
   - a non-admin using it gets 403
   - a non-team target gets 403
   - an admin route gets 403
   - a deed is created as the team account
   - the write is logged
-- [ ] Web:
+- [x] Web:
   - "Create team account" on the Users page.
   - A "Post as" picker in the create-deed form (admins only: yourself or a team account). The web services pass `X-Act-As` for that request only.
-- [ ] No team accounts are created by migrations or by production code. Admins create them by hand.
+- [x] No team accounts are created by migrations or by production code. Admins create them by hand.
 
 ### C. Seed and polish (dev/staging only)
 - [ ] `pnpm db:seed`:

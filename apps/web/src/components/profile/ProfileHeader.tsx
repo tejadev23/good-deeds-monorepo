@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { AddCircleLinear, CalendarLinear, MapPointLinear, PenLinear } from "solar-icon-set";
 
+import { TeamBadge } from "@/components/common/TeamBadge";
 import { FollowButton } from "@/components/common/FollowButton";
 import { UserAvatar } from "@/components/common/UserAvatar";
 import { Button } from "@/components/ui/button";
@@ -74,7 +75,10 @@ export function ProfileHeader({ profile, onEdit, onShowFollowers, onShowFollowin
 
         <div className="mt-4 space-y-3">
           <div>
-            <h1 className="text-2xl font-semibold text-forest sm:text-3xl">{profile.name}</h1>
+            <div className="flex flex-wrap items-center gap-2">
+              <h1 className="text-2xl font-semibold text-forest sm:text-3xl">{profile.name}</h1>
+              {profile.isTeam && <TeamBadge />}
+            </div>
             <p className="text-sm text-muted-foreground">@{profile.username}</p>
           </div>
           {profile.bio && <p className="max-w-2xl text-base leading-relaxed text-foreground/85">{profile.bio}</p>}

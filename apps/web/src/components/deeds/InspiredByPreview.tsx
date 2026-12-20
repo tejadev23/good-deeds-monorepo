@@ -2,6 +2,7 @@
 
 import { CloseCircleLinear, StarRingsLinear } from "solar-icon-set";
 
+import { TeamBadge } from "@/components/common/TeamBadge";
 import { UserAvatar } from "@/components/common/UserAvatar";
 import { Button } from "@/components/ui/button";
 import { SmartImage } from "@/components/ui/smart-image";
@@ -22,7 +23,11 @@ export function InspiredByPreview({ deed, onRemove }: { deed: Deed; onRemove: ()
           <StarRingsLinear size={14} /> Inspired by
         </p>
         <p className="truncate text-sm font-semibold">{deed.title}</p>
-        <p className="truncate text-xs text-muted-foreground">by {deed.author.name} · they&apos;ll be notified when you post</p>
+        <p className="flex items-center gap-1.5 text-xs text-muted-foreground">
+          <span className="truncate">by {deed.author.name}</span>
+          {deed.author.isTeam && <TeamBadge />}
+          <span className="truncate">· they&apos;ll be notified when you post</span>
+        </p>
       </div>
       <Button type="button" variant="subtle" size="icon-xs" onClick={onRemove} aria-label="Remove inspiration link">
         <CloseCircleLinear size={18} />

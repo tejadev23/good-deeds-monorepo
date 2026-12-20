@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { ChatRoundLineLinear, HeartLinear } from "solar-icon-set";
 
+import { TeamBadge } from "@/components/common/TeamBadge";
 import { CategoryBadge } from "@/components/common/CategoryBadge";
 import { UserAvatar } from "@/components/common/UserAvatar";
 import { SmartImage } from "@/components/ui/smart-image";
@@ -46,6 +47,7 @@ export function TrendingDeedTile({ deed, rank }: { deed: Deed; rank?: number }) 
           <span className="flex min-w-0 items-center gap-1.5">
             <UserAvatar user={deed.author} size="xs" />
             <span className="truncate">{deed.author.name}</span>
+            {deed.author.isTeam && <TeamBadge />}
           </span>
           <span className="flex shrink-0 items-center gap-2.5">
             <span className="flex items-center gap-1">

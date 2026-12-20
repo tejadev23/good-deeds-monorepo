@@ -11,6 +11,8 @@ export interface RequestOptions {
   query?: Record<string, QueryValue>;
   body?: unknown;
   signal?: AbortSignal;
+  /** Admins only: run this request as a team account (`X-Act-As`). */
+  actAs?: string;
 }
 
 const FALLBACK_MESSAGES: Record<number, string> = {
@@ -45,6 +47,7 @@ async function send(method: string, path: string, options: RequestOptions, token
   const headers: Record<string, string> = { Accept: "application/json" };
   if (token) headers.Authorization = `Bearer ${token}`;
   if (options.body !== undefined) headers["Content-Type"] = "application/json";
+  if (options.actAs) headers["X-Act-As"] = options.actAs;
   try {
     return await fetch(buildUrl(path, options.query), {
       method,
@@ -76,7 +79,7 @@ export async function http<T>(method: string, path: string, options: RequestOpti
 
 export const api = {
   get: <T>(path: string, query?: RequestOptions["query"], signal?: AbortSignal) => http<T>("GET", path, { query, signal }),
-  post: <T>(path: string, body?: unknown) => http<T>("POST", path, { body }),
+  post: <T>(path: string, body?: unknown, actAs?: string) => http<T>("POST", path, { body, actAs }),
   patch: <T>(path: string, body: unknown) => http<T>("PATCH", path, { body }),
   put: (path: string) => http<void>("PUT", path),
   delete: (path: string) => http<void>("DELETE", path),

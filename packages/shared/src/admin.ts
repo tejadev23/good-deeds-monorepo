@@ -1,6 +1,7 @@
 import { z } from "zod";
-import { LIMITS } from "./constants";
+import { CATEGORIES, LIMITS } from "./constants";
 import type { UserSummaryDto } from "./dto";
+import { categorySchema, usernameSchema } from "./schemas";
 
 /**
  * Admin-only contract (`/v1/admin/*`). Like every other DTO these never carry
@@ -96,6 +97,18 @@ export const resolveReportSchema = z.object({
   action: z.enum(["dismiss", "hide_deed", "remove_comment", "suspend_user"]),
 });
 
+/** Header an admin sends to act as one of the team accounts. */
+export const ACT_AS_HEADER = "x-act-as";
+
+export const createTeamAccountSchema = z.object({
+  username: usernameSchema,
+  name: z.string().trim().min(1).max(LIMITS.name),
+  bio: z.string().trim().max(LIMITS.bio).default(""),
+  location: z.string().trim().max(LIMITS.location).default(""),
+  interests: z.array(categorySchema).max(CATEGORIES.length).default([]),
+});
+
+export type CreateTeamAccountInput = z.input<typeof createTeamAccountSchema>;
 export type AdminUsersQuery = z.infer<typeof adminUsersQuerySchema>;
 export type AdminActionsQuery = z.infer<typeof adminActionsQuerySchema>;
 export type ResolveReportAction = z.infer<typeof resolveReportSchema>["action"];

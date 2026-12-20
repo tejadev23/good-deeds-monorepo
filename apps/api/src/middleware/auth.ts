@@ -1,6 +1,7 @@
 import type { NextFunction, Request, RequestHandler, Response } from "express";
 import type { AppContext } from "../context";
 import { forbidden, needsOnboarding, unauthorized } from "../lib/errors";
+import { applyActAs } from "./act-as";
 
 /**
  * Reads `Authorization: Bearer <firebase id token>`. A valid token attaches the
@@ -8,7 +9,7 @@ import { forbidden, needsOnboarding, unauthorized } from "../lib/errors";
  * An invalid token is always a 401 so clients know to refresh.
  */
 export function authenticate(ctx: AppContext): RequestHandler {
-  return async (req: Request, _res: Response, next: NextFunction) => {
+  return async (req: Request, res: Response, next: NextFunction) => {
     const header = req.headers.authorization;
     if (!header?.startsWith("Bearer ")) return next();
 
@@ -35,7 +36,7 @@ export function authenticate(ctx: AppContext): RequestHandler {
 
     if (user.status === "SUSPENDED") return next(forbidden("This account has been suspended"));
     req.user = user;
-    next();
+    next(await applyActAs(ctx, req, res));
   };
 }
 
@@ -51,8 +52,10 @@ export const requireMember: RequestHandler = (req, _res, next) => {
   next();
 };
 
+/** Admins only, as themselves: admin tools refuse requests made while acting as a team account. */
 export const requireAdmin: RequestHandler = (req, _res, next) => {
   if (!req.user) return next(unauthorized());
+  if (req.actor) return next(forbidden("Stop acting as a team account to use admin tools"));
   next(req.user.role === "ADMIN" ? undefined : forbidden());
 };
 

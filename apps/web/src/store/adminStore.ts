@@ -18,6 +18,10 @@ interface AdminState {
   users: Record<string, AdminUser>;
   reports: Record<string, AdminReport>;
   actions: Record<string, AdminAction>;
+  /** Team accounts admins can post as; null until loaded. */
+  teamAccounts: AdminUser[] | null;
+  loadTeamAccounts: () => Promise<void>;
+  addTeamAccount: (team: AdminUser) => void;
   loadOverview: () => Promise<void>;
   keepUsers: (items: AdminUser[]) => void;
   keepReports: (items: AdminReport[]) => void;
@@ -37,6 +41,7 @@ const INITIAL = {
   users: {},
   reports: {},
   actions: {},
+  teamAccounts: null,
 };
 
 export const useAdminStore = create<AdminState>((set, get) => ({
@@ -50,6 +55,19 @@ export const useAdminStore = create<AdminState>((set, get) => ({
       set((s) => ({ overviewStatus: s.overview ? "ready" : "error", overviewError: errorMessage(error) }));
     }
   },
+
+  loadTeamAccounts: async () => {
+    if (get().teamAccounts) return;
+    try {
+      const page = await services.admin.users({ team: true, status: "ACTIVE" });
+      set({ teamAccounts: page.items });
+    } catch {
+      set({ teamAccounts: [] });
+    }
+  },
+
+  addTeamAccount: (team) =>
+    set((s) => ({ users: { ...s.users, [team.id]: team }, teamAccounts: s.teamAccounts ? [team, ...s.teamAccounts] : s.teamAccounts })),
 
   keepUsers: (items) => set((s) => ({ users: { ...s.users, ...byId(items) } })),
   keepReports: (items) => set((s) => ({ reports: { ...s.reports, ...byId(items) } })),

@@ -10,11 +10,13 @@ import { updateProfile } from "./service";
 function toMeDto(user: User): MeDto {
   return {
     id: user.id,
-    email: user.email,
+    // Team accounts only have a placeholder address; never hand it out.
+    email: user.isTeam ? "" : user.email,
     username: user.username,
     name: user.name,
     avatarUrl: user.avatarUrl,
     role: user.role,
+    isTeam: user.isTeam,
     onboarded: user.onboardedAt !== null,
   };
 }

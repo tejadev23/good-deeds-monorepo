@@ -13,8 +13,8 @@ interface CloudinaryUploadResult {
 
 /** Signs with our API, then posts the file straight to Cloudinary. */
 export const apiUploadService: UploadService = {
-  async upload(file, kind) {
-    const signature = await api.post<UploadSignatureDto>("/uploads/sign", { kind });
+  async upload(file, kind, actAs) {
+    const signature = await api.post<UploadSignatureDto>("/uploads/sign", { kind }, actAs);
     if (file.size > signature.maxFileBytes) {
       throw new ApiError(413, "file_too_large", "That photo is too large — try a smaller one.");
     }

@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { StarRingsLinear } from "solar-icon-set";
 
+import { TeamBadge } from "@/components/common/TeamBadge";
 import { UserAvatar } from "@/components/common/UserAvatar";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
@@ -18,8 +19,10 @@ function RippleRow({ deed }: { deed: Deed }) {
         <UserAvatar user={deed.author} size="sm" />
         <span className="min-w-0 flex-1">
           <span className="block truncate text-sm font-semibold">{deed.title}</span>
-          <span className="block truncate text-xs text-muted-foreground">
-            {deed.author.name} · {formatRelativeTime(deed.createdAt)}
+          <span className="flex items-center gap-1.5 text-xs text-muted-foreground">
+            <span className="truncate">{deed.author.name}</span>
+            {deed.author.isTeam && <TeamBadge />}
+            <span className="shrink-0">· {formatRelativeTime(deed.createdAt)}</span>
           </span>
         </span>
       </Link>

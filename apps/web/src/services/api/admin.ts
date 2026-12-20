@@ -14,4 +14,5 @@ export const apiAdminService: AdminService = {
     await api.post(`/admin/reports/${reportId}/resolve`, { action });
   },
   actions: (cursor) => api.get<Page<AdminActionDto>>("/admin/actions", { cursor }),
+  createTeamAccount: (input) => api.post<AdminUserDto>("/admin/team-accounts", input),
 };

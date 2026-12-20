@@ -1,5 +1,5 @@
 import { Router } from "express";
-import { adminActionsQuerySchema, adminUsersQuerySchema, paginationSchema, resolveReportSchema } from "@repo/shared";
+import { adminActionsQuerySchema, adminUsersQuerySchema, createTeamAccountSchema, paginationSchema, resolveReportSchema } from "@repo/shared";
 import type { AppContext } from "../../context";
 import { currentUser, requireAdmin } from "../../middleware/auth";
 import { idParam } from "../../lib/http";
@@ -7,6 +7,7 @@ import { parse } from "../../lib/validate";
 import { listAdminActions } from "./actions";
 import { overviewMetrics } from "./overview";
 import { listOpenReports, resolveReport } from "./reports";
+import { createTeamAccount } from "./team";
 import { listUsers, setAdminRole, setSuspended } from "./users";
 
 /** Mounted at /v1/admin — running the platform. Every action is logged (see log.ts). */
@@ -40,6 +41,10 @@ export function adminRouter({ db }: AppContext) {
   router.delete("/users/:id/suspend", async (req, res) => {
     await setSuspended(db, currentUser(req), idParam(req), false);
     res.status(204).end();
+  });
+
+  router.post("/team-accounts", async (req, res) => {
+    res.status(201).json(await createTeamAccount(db, currentUser(req), parse(createTeamAccountSchema, req.body)));
   });
 
   router.get("/reports", async (req, res) => {

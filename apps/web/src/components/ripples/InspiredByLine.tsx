@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { StarRingsLinear } from "solar-icon-set";
 
+import { TeamBadge } from "@/components/common/TeamBadge";
 import { ROUTES } from "@/config/routes";
 import type { Deed } from "@/types";
 
@@ -12,7 +13,8 @@ export function InspiredByLine({ origin }: { origin: NonNullable<Deed["inspiredB
     >
       <StarRingsLinear size={16} className="shrink-0" />
       <span className="min-w-0 truncate">
-        Inspired by <span className="font-semibold">{origin.author.name.split(" ")[0]}&apos;s</span> “<span className="group-hover:underline">{origin.title}</span>”
+        Inspired by <span className="font-semibold">{origin.author.name.split(" ")[0]}&apos;s</span>
+        {origin.author.isTeam && <TeamBadge className="mx-1 align-middle" />} “<span className="group-hover:underline">{origin.title}</span>”
       </span>
     </Link>
   );

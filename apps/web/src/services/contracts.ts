@@ -4,6 +4,7 @@ import type {
   AdminReportDto,
   AdminUserDto,
   CategoryKey,
+  CreateTeamAccountInput,
   ResolveReportAction,
   CommentDto,
   CreateDeedInput,
@@ -88,7 +89,8 @@ export interface FeedParams {
 export interface DeedService {
   list(params: FeedParams, cursor?: string): Promise<Page<DeedDto>>;
   get(id: string): Promise<DeedDto>;
-  create(input: CreateDeedInput): Promise<DeedDto>;
+  /** `actAs`: admins posting as a team account. */
+  create(input: CreateDeedInput, actAs?: string): Promise<DeedDto>;
   remove(id: string): Promise<void>;
   ripples(id: string, cursor?: string): Promise<Page<DeedDto>>;
   setLiked(id: string, liked: boolean): Promise<void>;
@@ -121,7 +123,7 @@ export interface UploadedImage {
 
 export interface UploadService {
   /** Uploads one (already resized) photo straight to Cloudinary using a signature from the API. */
-  upload(file: Blob, kind: UploadKind): Promise<UploadedImage>;
+  upload(file: Blob, kind: UploadKind, actAs?: string): Promise<UploadedImage>;
 }
 
 export interface ReportService {
@@ -144,6 +146,7 @@ export interface AdminService {
   reports(cursor?: string): Promise<Page<AdminReportDto>>;
   resolveReport(reportId: string, action: ResolveReportAction): Promise<void>;
   actions(cursor?: string): Promise<Page<AdminActionDto>>;
+  createTeamAccount(input: CreateTeamAccountInput): Promise<AdminUserDto>;
 }
 
 export interface Services {

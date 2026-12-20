@@ -80,6 +80,14 @@ written to the action log (`GET /admin/actions`), as are admins deleting other p
 | GET | `/admin/reports` | 🛡 | Open reports, newest first → `Page<AdminReportDto>` (with a `target` preview: label, author, removed; `null` if the item is gone) |
 | POST | `/admin/reports/:id/resolve` | 🛡 | `{ action: dismiss \| hide_deed \| remove_comment \| suspend_user }` → 204. Closes every open report on the same item |
 | GET | `/admin/actions` | 🛡 | `?actorId=&targetId=&cursor=&limit=` → `Page<AdminActionDto>`, newest first. `actor: null` means the CLI |
+| POST | `/admin/team-accounts` | 🛡 | `{ username, name, bio?, location?, interests? }` → `201 AdminUserDto`. An onboarded team (house) account that can never sign in |
 
 The first admin is made from a terminal with `pnpm admin:grant <email>` (the person must have signed in once).
 `ADMIN_EMAILS` still makes those emails admins on their first sign-in.
+
+### Team accounts and `X-Act-As`
+Team accounts are official house accounts (`isTeam: true` on every user summary, profile and `MeDto`; clients show a
+"Team" badge next to the name). An admin acts as one by adding `X-Act-As: <team account id>` to any request: it then
+runs as the team account, uploads go to that account's folder, and `GET /me` returns it (with `email: ""`).
+`403` when the caller isn't an admin, the id isn't an active team account, or the route is under `/admin`; `400` for a
+malformed id. Every write (POST/PUT/PATCH/DELETE) made this way is logged as `ACT_AS` with method, path and status.
