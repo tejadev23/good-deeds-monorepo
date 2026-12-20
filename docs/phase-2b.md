@@ -33,7 +33,7 @@ Read `CLAUDE.md` and `docs/context.md` first. Branch: `phase-2b`.
   - Signups are counted by `users.created_at`.
   - Deeds are counted by `deeds.created_at`, including ones deleted since.
   - Weekly active users: distinct non-team people who posted, commented, liked, saved or followed in the last 7 days.
-- **Seed photos.** Free-licence Unsplash photos (https://unsplash.com/license). Cloudinary fetches them from their URL, so nothing is downloaded locally. The upload is skipped when Cloudinary isn't configured.
+- **Seed photos.** Free-licence Unsplash photos (https://unsplash.com/license) from the prototype's catalogue. Avatars are scenery, never a real person's face on a made-up person. `--no-photos` skips uploading. Cloudinary fetches them from their URL, so nothing is downloaded locally. The upload is skipped when Cloudinary isn't configured.
 
 ## Work list
 
@@ -83,11 +83,11 @@ Read `CLAUDE.md` and `docs/context.md` first. Branch: `phase-2b`.
 - [x] No team accounts are created by migrations or by production code. Admins create them by hand.
 
 ### C. Seed and polish (dev/staging only)
-- [ ] `pnpm db:seed`:
+- [ ] `pnpm db:seed` (built; waiting on one real run against staging Cloudinary):
   - Uploads sample photos into each seed person's Cloudinary folder (`gd/users/<uid>/deeds|avatar`) when Cloudinary is configured, so deeds and avatars have images.
   - Still refuses production and non-local databases.
-- [ ] Seed display names lose "(seed)" (for example "Meera Nair"). Usernames keep the `seed_` prefix and emails stay on `seed.gooddeeds.test`.
-- [ ] `initials()` uses letters only: "Admin (dev)" → "AD", not "A(". A name with no letters falls back to "?".
+- [x] Seed display names lose "(seed)" ("Meera", "Arjun"…). Usernames keep the `seed_` prefix and emails stay on `seed.gooddeeds.test`.
+- [x] `initials()` uses letters only: "Admin (dev)" → "AD", not "A(". A name with no letters falls back to "?".
 
 ## Done when
 - `pnpm typecheck`, `pnpm test` and `pnpm --filter @repo/web build` pass.

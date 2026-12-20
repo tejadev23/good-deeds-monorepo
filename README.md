@@ -72,6 +72,14 @@ pnpm dev            # API on :4100, web on :3100
 Want something to look at? With the emulator running, `pnpm db:seed` adds four dev accounts with deeds,
 follows and comments (sign in as `seed_meera@seed.gooddeeds.test`, password `goodseed123`), plus an admin,
 `admin@gmail.com` / `123456`. It only ever runs against a local database and the emulator.
+If `apps/api/.env` has Cloudinary keys, the seed also puts sample photos (free-licence Unsplash) into the seed
+people's Cloudinary folders. That uploads to that Cloudinary account; use `pnpm db:seed --no-photos` to skip it.
+
+### Admins
+
+The first admin is made from a terminal: `pnpm admin:grant <email>` (the person must have signed in once). It
+works against whatever `DATABASE_URL` points at and prints the host first. After that, admins manage roles,
+suspensions, reports and team accounts from **Admin** in the web app; every action lands in the activity log.
 
 Signing up with email on the emulator doesn't send real email: the verification and password-reset links
 appear in the `pnpm emulators` terminal and in the emulator UI under **Authentication**. "Continue with
