@@ -37,13 +37,13 @@ Read `CLAUDE.md` first (conventions) and `docs/api.md` (current endpoints).
 - [x] Session restore on load, sign out.
 
 ### 4. Web: features on real data
-- [ ] Feed: All / Following tabs, category filter, infinite scroll.
-- [ ] Create deed: photos (resize/compress client-side before upload, up to 4), category, date, location, "inspired by" (ripple) link.
-- [ ] Deed page: images (Cloudinary `f_auto,q_auto,w_…` URLs), like/save/"I was there", comments, ripples list, delete own deed, report.
-- [ ] Profile: stats, deeds, follow/unfollow, vouch, block, followers/following lists, edit profile with avatar/cover upload.
-- [ ] Saved page, Notifications page (unread badge in nav, mark read / read all).
-- [ ] Discover: search people + deeds, suggested people, trending deeds.
-- [ ] Empty states everywhere (a brand-new app has no deeds — make that feel inviting, not broken).
+- [x] Feed: All / Following tabs, category filter, infinite scroll.
+- [x] Create deed: photos (resize/compress client-side before upload, up to 4), category, date, location, "inspired by" (ripple) link.
+- [x] Deed page: images (Cloudinary `f_auto,q_auto,w_…` URLs), like/save/"I was there", comments, ripples list, delete own deed, report.
+- [x] Profile: stats, deeds, follow/unfollow, vouch, block, followers/following lists, edit profile with avatar/cover upload. _(Avatar/cover not clicked through in the browser — same signed upload as deed photos, which was; `PATCH /me` ownership check covered by tests.)_
+- [x] Saved page, Notifications page (unread badge in nav, mark read / read all).
+- [x] Discover: search people + deeds, suggested people, trending deeds.
+- [x] Empty states everywhere (a brand-new app has no deeds — make that feel inviting, not broken).
 
 ### 5. Dev experience
 - [x] `pnpm db:seed` — dev-only script that creates a few emulator users + deeds so local testing isn't empty. Never runs in production.

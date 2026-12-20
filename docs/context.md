@@ -47,6 +47,7 @@ A social platform where real people share real good deeds and inspire the next o
 3. Phase 2b: write `docs/phase-2b.md`, then build (admin area, roles, AdminAction log, team accounts, seed photos, initials fix).
 
 ## Log (newest first)
+- 2026-12-20 [chat] User's browser pass (2 accounts, @teja23 and @sira): sign-up, following each other, a deed with a real Cloudinary photo, like, comment, vouch, notifications with unread badge and mark-all-read all worked. Still seen: initials show "M("/"D("/"A(" (planned fix in Phase 2b C). Email-verify banner on the emulator is expected (no real email is sent). Not yet tried: Google sign-in, profile photo change, Discover search, infinite scroll, empty states.
 - 2026-12-20 [cursor] Open items 1–2 done on `phase-2`: Cloudinary `asset_folder` + `public_id_prefix` (real staging upload passed the ownership check), `/v1/admin/reports` → `AdminReportDto` with tests. 42 API tests pass. Waiting on the user's browser pass.
 - 2026-12-20 [chat] Created this file. Recap: Phase 2 built on `phase-2` (last commit f95474d), open items above; Phase 2b not started.
 - 2026-11-30 [chat] Agreed Phase 2b scope (admin + team accounts). Staging Firebase + Cloudinary set up.
