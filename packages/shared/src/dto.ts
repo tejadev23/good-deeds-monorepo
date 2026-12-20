@@ -10,6 +10,8 @@ export interface UserSummaryDto {
   username: string;
   name: string;
   avatarUrl: string | null;
+  /** Official Good Deeds team account — show a "Team" badge next to the name. */
+  isTeam: boolean;
 }
 
 /** Someone worth following, with how many deeds they shared in the last 30 days. */

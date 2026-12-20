@@ -3,6 +3,7 @@ import { create } from "zustand";
 import { errorMessage, services, type AuthIdentity } from "@/services";
 import type { Me } from "@/types";
 
+import { useAdminStore } from "./adminStore";
 import { useCommentStore } from "./commentStore";
 import { useDeedStore } from "./deedStore";
 import { useFeedStore } from "./feedStore";
@@ -37,6 +38,7 @@ function clearViewerData() {
   useCommentStore.getState().reset();
   useNotificationStore.getState().reset();
   useFeedStore.getState().reset();
+  useAdminStore.getState().reset();
 }
 
 let started = false;

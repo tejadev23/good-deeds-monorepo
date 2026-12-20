@@ -17,7 +17,7 @@ describe("GET /v1/users?q=", () => {
 
     const res = await api().get("/v1/users?q=ASH").expect(200);
     expect(usernames(res.body)).toEqual(["asha", "ashwin"]);
-    expect(res.body.items[0]).toEqual({ id: expect.any(String), username: "asha", name: "Asha Menon", avatarUrl: null });
+    expect(res.body.items[0]).toEqual({ id: expect.any(String), username: "asha", name: "Asha Menon", avatarUrl: null, isTeam: false });
     expect(res.body.items[0]).not.toHaveProperty("email");
 
     expect(usernames((await api().get("/v1/users?q=menon").expect(200)).body)).toEqual(["asha"]);

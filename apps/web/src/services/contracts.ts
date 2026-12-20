@@ -1,5 +1,10 @@
 import type {
+  AdminActionDto,
+  AdminOverviewDto,
+  AdminReportDto,
+  AdminUserDto,
   CategoryKey,
+  ResolveReportAction,
   CommentDto,
   CreateDeedInput,
   DeedDto,
@@ -123,6 +128,24 @@ export interface ReportService {
   create(input: ReportInput): Promise<void>;
 }
 
+export interface AdminUserFilters {
+  q?: string;
+  role?: "USER" | "ADMIN";
+  status?: "ACTIVE" | "SUSPENDED";
+  team?: boolean;
+}
+
+/** `/v1/admin` — only works for admins. */
+export interface AdminService {
+  overview(): Promise<AdminOverviewDto>;
+  users(filters: AdminUserFilters, cursor?: string): Promise<Page<AdminUserDto>>;
+  setAdmin(userId: string, admin: boolean): Promise<void>;
+  setSuspended(userId: string, suspended: boolean): Promise<void>;
+  reports(cursor?: string): Promise<Page<AdminReportDto>>;
+  resolveReport(reportId: string, action: ResolveReportAction): Promise<void>;
+  actions(cursor?: string): Promise<Page<AdminActionDto>>;
+}
+
 export interface Services {
   auth: AuthService;
   me: MeService;
@@ -132,4 +155,5 @@ export interface Services {
   notifications: NotificationService;
   uploads: UploadService;
   reports: ReportService;
+  admin: AdminService;
 }

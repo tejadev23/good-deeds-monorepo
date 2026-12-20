@@ -40,35 +40,35 @@ Read `CLAUDE.md` and `docs/context.md` first. Branch: `phase-2b`.
 ### A. Roles & admin
 
 **API** (`apps/api/src/modules/admin`, every response a `*Dto` from `@repo/shared`, with tests in `apps/api/test/admin*.test.ts`)
-- [ ] `AdminAction` model: `id`, `actorId?`, `action` (enum), `targetType?`, `targetId?`, `details` (JSON), `createdAt`. Migration.
-- [ ] `logAdminAction()` helper. It's called by every admin endpoint, by report resolution, by admins deleting other people's deeds or comments, and by acting-as writes.
-- [ ] `GET /v1/admin/overview` → `AdminOverviewDto`:
+- [x] `AdminAction` model: `id`, `actorId?`, `action` (enum), `targetType?`, `targetId?`, `details` (JSON), `createdAt`. Migration.
+- [x] `logAdminAction()` helper. It's called by every admin endpoint, by report resolution, by admins deleting other people's deeds or comments, and by acting-as writes.
+- [x] `GET /v1/admin/overview` → `AdminOverviewDto`:
   - totals: members, team accounts, deeds, open reports
   - weekly active users
   - signups by day and deeds by day for the last 30 days, with empty days filled in as zero
-- [ ] `GET /v1/admin/users?q=&role=&status=&team=&cursor=&limit=` → `Page<AdminUserDto>`: summary, role, status, isTeam, onboarded, deed count, joinedAt.
-- [ ] `PUT` / `DELETE /v1/admin/users/:id/admin`: grant or remove admin.
+- [x] `GET /v1/admin/users?q=&role=&status=&team=&cursor=&limit=` → `Page<AdminUserDto>`: summary, role, status, isTeam, onboarded, deed count, joinedAt.
+- [x] `PUT` / `DELETE /v1/admin/users/:id/admin`: grant or remove admin.
   - Refuse self-demotion and removing the last admin.
   - Serialise role changes with an advisory lock so two admins can't demote each other at the same moment.
-- [ ] `PUT` / `DELETE /v1/admin/users/:id/suspend`.
-- [ ] Reports endpoints (existing): resolving a report now writes to the log.
-- [ ] `GET /v1/admin/actions?cursor=&limit=&actorId=&targetId=` → `Page<AdminActionDto>`, newest first.
-- [ ] `pnpm admin:grant <email>` (`packages/database/scripts/admin-grant.ts`).
+- [x] `PUT` / `DELETE /v1/admin/users/:id/suspend`.
+- [x] Reports endpoints (existing): resolving a report now writes to the log.
+- [x] `GET /v1/admin/actions?cursor=&limit=&actorId=&targetId=` → `Page<AdminActionDto>`, newest first.
+- [x] `pnpm admin:grant <email>` (`packages/database/scripts/admin-grant.ts`).
   - The person must have signed in once.
   - Logs `GRANT_ADMIN` with a null actor.
   - Works against any database, because it's how production gets its first admin.
 
 **Web**
-- [ ] An "Admin" nav item, shown only when `me.role === "ADMIN"`.
-- [ ] An `admin` route-guard area: non-admins are sent to the feed.
-- [ ] `/admin` **Overview**: stat tiles plus signups and deeds per day charts.
-- [ ] `/admin/users`: search and filters, grant or remove admin, suspend or unsuspend.
-- [ ] `/admin/reports`: preview of each item, with dismiss, hide deed, remove comment and suspend user.
-- [ ] `/admin/activity`: the action log.
-- [ ] Every action asks for confirmation (`ConfirmDialog`) and shows a loading state.
+- [x] An "Admin" nav item, shown only when `me.role === "ADMIN"`.
+- [x] An `admin` route-guard area: non-admins are sent to the feed.
+- [x] `/admin` **Overview**: stat tiles plus signups and deeds per day charts.
+- [x] `/admin/users`: search and filters, grant or remove admin, suspend or unsuspend.
+- [x] `/admin/reports`: preview of each item, with dismiss, hide deed, remove comment and suspend user.
+- [x] `/admin/activity`: the action log.
+- [x] Every action asks for confirmation (`ConfirmDialog`) and shows a loading state.
 
 ### B. Team accounts
-- [ ] `isTeam Boolean @default(false)` on `User` (migration). `isTeam` is added to `UserSummaryDto` (an additive change) and to profile and `MeDto`.
+- [ ] `isTeam Boolean @default(false)` on `User` (migration ✓). `isTeam` is added to `UserSummaryDto` (an additive change ✓) and to profile and `MeDto`.
 - [ ] A "Team" `<Badge>` next to the name everywhere a name appears: deed card, deed page, comments, profile, people lists, notifications, suggestions and search.
 - [ ] `POST /v1/admin/team-accounts` `{ username, name, bio?, location?, interests? }` → `AdminUserDto`. Creates an onboarded team account and logs `CREATE_TEAM_ACCOUNT`.
 - [ ] `X-Act-As` support in the `authenticate` middleware, plus `ACT_AS` logging, with tests:
