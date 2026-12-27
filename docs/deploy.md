@@ -24,6 +24,8 @@ The API build (`pnpm vercel-build`) applies database migrations on production de
 | `FIREBASE_SERVICE_ACCOUNT_BASE64` | Secret. Service account JSON, base64 on one line: `base64 -i key.json \| pbcopy` |
 | `CLOUDINARY_CLOUD_NAME`, `CLOUDINARY_API_KEY`, `CLOUDINARY_API_SECRET` | Secret. Same values as `apps/api/.env` |
 
+Everything except the database URLs in one paste: `scripts/vercel-api-env.sh <key.json> <web url> | pbcopy`.
+
 Never set `FIREBASE_AUTH_EMULATOR_HOST` (the API refuses to start). Leave `ADMIN_EMAILS` empty: the API doesn't
 check that an email is verified, so someone else could sign up with that address first and become admin.
 
