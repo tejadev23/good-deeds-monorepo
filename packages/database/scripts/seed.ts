@@ -1,7 +1,7 @@
 /**
  * DEV ONLY — fills a local database and the Firebase Auth emulator with a few
  * people and deeds so the app isn't empty while developing. Run with
- * `pnpm db:seed` (needs `pnpm emulators` running). Safe to re-run: seed
+ * `pnpm db:seed` (needs `pnpm dev` running). Safe to re-run: seed
  * accounts are reused and their deeds recreated.
  *
  * Also creates an admin account (see ADMIN) for testing moderation.
@@ -85,7 +85,7 @@ async function main() {
   try {
     await fetch(`http://${EMULATOR}/`);
   } catch {
-    throw new Error(`The Auth emulator isn't running at ${EMULATOR}. Start it with \`pnpm emulators\`.`);
+    throw new Error(`The Auth emulator isn't running at ${EMULATOR}. Start it with \`pnpm dev\`.`);
   }
 
   const cloudinary = process.argv.includes("--no-photos") ? null : cloudinaryConfig();

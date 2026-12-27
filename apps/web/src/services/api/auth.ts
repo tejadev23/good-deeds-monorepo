@@ -31,7 +31,7 @@ const FIREBASE_MESSAGES: Record<string, string> = {
   "auth/operation-not-allowed": "This sign-in method isn't enabled for this Firebase project.",
 };
 
-const CONFIG_HINT = "Sign-in isn't configured correctly. Check the NEXT_PUBLIC_FIREBASE_* settings (or start the emulator with `pnpm emulators`).";
+const CONFIG_HINT = "Sign-in isn't configured correctly. Check the NEXT_PUBLIC_FIREBASE_* settings (or start the emulator with `pnpm dev`).";
 
 /** Closing the Google window isn't an error worth showing. */
 const SILENT_CODES = new Set(["auth/popup-closed-by-user", "auth/cancelled-popup-request"]);

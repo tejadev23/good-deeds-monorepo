@@ -19,7 +19,7 @@ Only photo uploads talk to the internet: they go straight from the browser to th
 
 ## First-time setup
 
-You need **Node 22**, **pnpm 10** (`corepack enable`), **Postgres 16**, and the **Firebase CLI** (`npm i -g firebase-tools`, needs Java 21: `brew install openjdk@21` — `pnpm emulators` finds Homebrew's Java on its own).
+You need **Node 22**, **pnpm 10** (`corepack enable`), **Postgres 16**, and the **Firebase CLI** (`npm i -g firebase-tools`, needs Java 21: `brew install openjdk@21` — `pnpm dev` finds Homebrew's Java on its own).
 
 Postgres either way:
 
@@ -61,15 +61,19 @@ pnpm db:migrate
 
 ## Every day
 
-Three terminals:
-
 ```bash
-pnpm db:up          # Postgres, if you use Docker (Homebrew Postgres is already running)
-pnpm emulators      # Firebase Auth emulator, UI at http://localhost:4000
-pnpm dev            # API on :4100, web on :3100
+pnpm db:up          # Postgres, only if you use Docker (Homebrew Postgres is already running)
+pnpm dev            # Auth emulator on :9099 (UI :4000), API on :4100, web on :3100
 ```
 
-Want something to look at? With the emulator running, `pnpm db:seed` adds four dev accounts with deeds,
+`pnpm dev` waits for the Auth emulator, then starts the API and the web app. **Ctrl+C once** stops all three and
+saves the emulator's accounts to `.firebase-data`, so you can sign in again next time. Wait for it to finish:
+a second Ctrl+C, or closing the terminal early, can lose accounts created since the last clean stop.
+
+To run the parts separately (for example against a real Firebase project): `pnpm emulators` starts only the Auth
+emulator, and `pnpm dev:apps` only the API and web. Don't run `pnpm emulators` next to `pnpm dev`; they use the same ports.
+
+Want something to look at? With `pnpm dev` running in another terminal, `pnpm db:seed` adds four dev accounts with deeds,
 follows and comments (sign in as `seed_meera@seed.gooddeeds.test`, password `goodseed123`), plus an admin,
 `admin@gmail.com` / `123456`. It only ever runs against a local database and the emulator.
 If `apps/api/.env` has Cloudinary keys, the seed also puts sample photos (free-licence Unsplash) into the seed
@@ -82,7 +86,7 @@ works against whatever `DATABASE_URL` points at and prints the host first. After
 suspensions, reports and team accounts from **Admin** in the web app; every action lands in the activity log.
 
 Signing up with email on the emulator doesn't send real email: the verification and password-reset links
-appear in the `pnpm emulators` terminal and in the emulator UI under **Authentication**. "Continue with
+appear in the `pnpm dev` terminal and in the emulator UI under **Authentication**. "Continue with
 Google" opens the emulator's fake account picker.
 
 Useful URLs:
