@@ -11,7 +11,7 @@ import { assertOwnImage } from "../../lib/cloudinary";
 export async function updateProfile(db: Database, env: Env, me: User, input: UpdateProfileInput) {
   for (const field of ["avatarUrl", "coverUrl"] as const) {
     const url = input[field];
-    if (url && url !== me[field]) assertOwnImage(env, me.firebaseUid, { url });
+    if (url && url !== me[field]) assertOwnImage(env, me.id, { url });
   }
   return db.user.update({ where: { id: me.id }, data: input });
 }

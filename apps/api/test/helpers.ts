@@ -63,7 +63,7 @@ export function deedBody(overrides: Record<string, unknown> = {}) {
 }
 
 /** A Cloudinary upload result in this person's own folder, as the client would send it. */
-export function uploadedImage(user: Pick<TestUser, "uid">, name = "photo", kind = "deeds") {
-  const storagePath = `gd/users/${user.uid}/${kind}/${name}`;
+export function uploadedImage(user: Pick<TestUser, "id">, name = "photo", kind = "deeds") {
+  const storagePath = `gd/users/${user.id}/${kind}/${name}`;
   return { storagePath, url: `https://res.cloudinary.com/test-cloud/image/upload/v1712345678/${storagePath}.jpg` };
 }

@@ -42,7 +42,7 @@ Guards: 🌐 anyone · 🔑 signed in · 👤 signed in + onboarded · 🛡 admi
 | POST | `/deeds/:id/comments` | 👤 | `{ text }` · max 30/hour |
 | DELETE | `/comments/:id` | 👤 | Commenter, deed author or admin |
 
-Images are uploaded by the client straight to Cloudinary (see [Uploads](#uploads)); the deed body sends the upload result as `{ storagePath: public_id, url: secure_url, width?, height? }`. The API rejects anything that isn't an untransformed `https://res.cloudinary.com/<our cloud>/image/upload/…` URL for that exact `public_id` inside the author's `gd/users/<firebase uid>/` folder.
+Images are uploaded by the client straight to Cloudinary (see [Uploads](#uploads)); the deed body sends the upload result as `{ storagePath: public_id, url: secure_url, width?, height? }`. The API rejects anything that isn't an untransformed `https://res.cloudinary.com/<our cloud>/image/upload/…` URL for that exact `public_id` inside the author's `gd/users/<user id>/` folder.
 
 ## Uploads
 | Method | Path | | Notes |
@@ -53,8 +53,9 @@ Photos go straight from the client to Cloudinary. Ask for a signature, then POST
 multipart form data with `file` plus every key in `params` (unchanged, they're signed). Check the file against
 `allowedFormats` and `maxFileBytes` first — Cloudinary can't enforce the size per signature. A signature is valid
 for `expiresIn` seconds. The account uses Cloudinary's dynamic folder mode, so `params` carries `asset_folder` and
-`public_id_prefix` (both `gd/users/<firebase uid>/<kind>`), never `folder`; the returned `public_id` looks like
-`gd/users/<firebase uid>/<kind>/<random>`. Answers `503 unavailable` if the server has no Cloudinary credentials.
+`public_id_prefix` (both `gd/users/<user id>/<kind>`), never `folder`, and `transformation`: everything is stored
+as a converted JPEG, so the original's metadata (such as GPS) is never published; the returned `public_id` looks like
+`gd/users/<user id>/<kind>/<random>`. Answers `503 unavailable` if the server has no Cloudinary credentials.
 
 ## Notifications
 | Method | Path | | |

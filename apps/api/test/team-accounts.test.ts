@@ -75,7 +75,7 @@ describe("X-Act-As", () => {
     const team = (await createTeam(mod)).body;
     const sign = await api().post("/v1/uploads/sign").set(actAs(mod, team.id)).send({ kind: "deeds" }).expect(200);
     const prefix = sign.body.params.public_id_prefix as string;
-    expect(prefix).toMatch(/^gd\/users\/team-[0-9a-f-]+\/deeds$/);
+    expect(prefix).toBe(`gd/users/${team.id}/deeds`);
 
     const storagePath = `${prefix}/abc123`;
     const image = { storagePath, url: `https://res.cloudinary.com/${testEnv.CLOUDINARY_CLOUD_NAME}/image/upload/v1/${storagePath}.jpg` };

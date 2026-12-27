@@ -73,7 +73,7 @@ export async function createDeed(db: Database, env: Env, author: User, input: Cr
   if (activityDate > tomorrow) throw badRequest("A deed can't happen in the future");
 
   // Images must be Cloudinary uploads into the author's own folder.
-  for (const image of input.images) assertOwnImage(env, author.firebaseUid, image);
+  for (const image of input.images) assertOwnImage(env, author.id, image);
 
   let inspiredBy: { id: string; authorId: string } | null = null;
   if (input.inspiredById) {
