@@ -21,7 +21,7 @@ A social platform where real people share real good deeds and inspire the next o
 - **Phase 1 (API core):** done, on `main` and GitHub.
 - **Phase 2 (web on real data):** done and **merged into `main`** (merge d1a5a6e) and on GitHub. See `docs/phase-2.md` (all sections ticked). 42 API tests.
 - **Phase 2b (admin + team accounts):** done, browser-tested and **merged into `main`** and on GitHub. See `docs/phase-2b.md` (all ticked). 59 API tests.
-- **First online version (staging):** code ready for Vercel (web + API) with Neon Postgres, not deployed yet. Steps in `docs/deploy.md`.
+- **First online version (staging):** **live since 2026-12-27** at https://gdeeds.vercel.app (API: https://good-deeds-staging-api.vercel.app). Vercel Hobby + Neon Free, both in Singapore; deploys on every push to `main`. Steps in `docs/deploy.md`.
 - **Phase 3 (not started):** challenges, help board, circles backend; go-live. Then Flutter.
 
 ## Environments
@@ -53,11 +53,12 @@ A social platform where real people share real good deeds and inspire the next o
 - Commits authored by `tejadev23 <tejayt28@gmail.com>` only, no co-author lines. Ask before anything touching real accounts or billing.
 
 ## Open items (in order)
-1. Deploy the first version: user signs in to Vercel, approves Neon, pastes the secrets; cursor does the rest and tests it (`docs/deploy.md`).
+1. Live site: user signs in once and runs `pnpm admin:grant` (`docs/deploy.md` step 5), then cursor tests it signed in (deed with photo, comment, profile, admin).
 2. Local emulator accounts for @teja23, @sira and @test are gone (never saved by an old unclean stop), but their rows are still in the local DB, so signing up again with the same email fails. Decide: recreate the logins or delete the rows.
 3. Plan Phase 3 (planning chat).
 
 ## Log (newest first)
+- 2026-12-27 [cursor] First version deployed: Vercel projects `good-deeds-staging` (web, short address gdeeds.vercel.app) and `good-deeds-staging-api`, Neon `good-deeds-staging-db`. Checked signed out: pages load, API and database answer, other origins and made-up tokens refused. Signed-in testing still to do.
 - 2026-12-27 [cursor] Prepared the Vercel deploy: API bundled into one function (`apps/api/tsup.vercel.config.ts`), migrations run on production builds, guards against emulator/missing settings, ACT_AS log now written before the response ends (serverless could lose it). Bundle tested locally in production mode; 59 API tests pass. Nothing deployed yet.
 - 2026-12-27 [cursor] Phase 2b browser-tested in Chrome on local data, then merged into `main`. **Passed:** `pnpm admin:grant` → Admin nav; grant/remove admin; self-demotion and last-admin removal refused; suspend/restore; report → hide deed; team account created and a deed with a photo posted as it, with Team badge; all of it in Activity. Normal user: no Admin nav, all 4 admin pages redirect to the feed, admin API answers 403. Suspended user: refused at sign-in, by URL and on every API call. Profile photo and cover change, and cover removal, work. Seed photos (6 deeds, 4 avatars) all load. **Fixed:** someone suspended while signed in stayed in the app with error messages (now a suspended screen); activity log lost names of deleted accounts and had odd wording. **Not checked:** the "last admin" count check on its own (you can only reach it in a race; self-demotion is refused first), HEIC photos, phone-size layout of the admin pages, real (non-emulator) Firebase. Test images left on staging Cloudinary: Arjun's `avatar/` and `cover/`, `gd_admin`'s and a deleted team account's `deeds/`.
 - 2026-12-27 [cursor] `pnpm dev` now runs the Auth emulator, API and web together and stops them together; Storage emulator and `storage.rules` removed; README updated.

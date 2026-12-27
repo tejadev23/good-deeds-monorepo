@@ -9,6 +9,8 @@ Cloudinary. Before a public launch, move to the project's own Cloudinary and Fir
 | API (`apps/api`) | Vercel project, one function in Singapore (`sin1`) | `apps/api` |
 | Database | Neon Postgres Free, Singapore (`ap-southeast-1`) | |
 
+Live: https://gdeeds.vercel.app (also `good-deeds-staging.vercel.app`), API https://good-deeds-staging-api.vercel.app.
+
 Both projects deploy from `main`. Build settings come from each app's `vercel.json`; leave the dashboard's defaults.
 The API build (`pnpm vercel-build`) applies database migrations on production deploys only.
 
@@ -19,7 +21,7 @@ The API build (`pnpm vercel-build`) applies database migrations on production de
 | Name | Value |
 | --- | --- |
 | `DATABASE_URL`, `DATABASE_URL_UNPOOLED` | Set by the Neon integration (pooled for the app, direct for migrations) |
-| `CORS_ORIGINS` | The web project's URL, no trailing slash |
+| `CORS_ORIGINS` | The web addresses, comma-separated, no trailing slash |
 | `FIREBASE_PROJECT_ID` | `gd-staging-2026` |
 | `FIREBASE_SERVICE_ACCOUNT_BASE64` | Secret. Service account JSON, base64 on one line: `base64 -i key.json \| pbcopy` |
 | `CLOUDINARY_CLOUD_NAME`, `CLOUDINARY_API_KEY`, `CLOUDINARY_API_SECRET` | Secret. Same values as `apps/api/.env` |
@@ -39,7 +41,8 @@ They are baked in at build time, so redeploy after changing them.
 2. Create the web project with its variables, deploy.
 3. Set `CORS_ORIGINS` on the API to the web URL and redeploy the API.
 4. Firebase console → Authentication → Settings → Authorized domains: add the web domain.
-5. Sign in on the site once, then make yourself admin: `DATABASE_URL="<Neon direct URL>" pnpm admin:grant <email>`.
+5. Sign in on the site once, then make yourself admin: copy the `DATABASE_URL_UNPOOLED`
+   value from the Neon page in Vercel, then `DATABASE_URL="$(pbpaste)" pnpm admin:grant <email>`.
 
 Never run `pnpm db:seed` against it; the seed refuses non-local databases anyway.
 
