@@ -131,6 +131,8 @@ export interface UploadSignatureDto {
     /** Prepended to the generated public id; the API only accepts photos whose public id starts with the caller's prefix. */
     public_id_prefix: string;
     allowed_formats: string;
+    /** Cloudinary converts the photo with this before storing it, which also drops its metadata (location…). */
+    transformation: string;
     signature: string;
   };
   allowedFormats: string[];

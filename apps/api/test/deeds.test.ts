@@ -45,7 +45,7 @@ describe("deeds", () => {
       { ...own, url: own.url.replace("https:", "http:") },
       { ...own, url: `${cloud}/w_100/${own.storagePath}.jpg` }, // transformed URL
       { storagePath: "users/uid-asha/deeds/a", url: `${cloud}/users/uid-asha/deeds/a.jpg` }, // old Firebase prefix
-      { storagePath: "gd/users/uid-asha/../uid-ravi/deeds/x", url: `${cloud}/gd/users/uid-asha/../uid-ravi/deeds/x.jpg` },
+      { storagePath: `gd/users/${asha.id}/../${ravi.id}/deeds/x`, url: `${cloud}/gd/users/${asha.id}/../${ravi.id}/deeds/x.jpg` },
     ];
     for (const image of rejected) {
       const res = await api().post("/v1/deeds").set(asha.auth).send(deedBody({ images: [image] }));

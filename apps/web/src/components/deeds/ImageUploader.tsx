@@ -5,6 +5,7 @@ import { CloseCircleLinear, GalleryAddLinear, RestartCircleLinear } from "solar-
 
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import { SmartImage } from "@/components/ui/smart-image";
 import { cn } from "@/lib/utils";
 
 type ImageUploaderProps = {
@@ -26,8 +27,8 @@ export function ImageUploader({ images, max, processing, onAdd, onRemove }: Imag
         <ul className="grid grid-cols-2 gap-2 sm:grid-cols-4">
           {images.map((src, index) => (
             <li key={index} className="group relative aspect-square overflow-hidden rounded-2xl border border-border bg-muted animate-in fade-in-0 zoom-in-95">
-              {/* eslint-disable-next-line @next/next/no-img-element */}
-              <img src={src} alt={`Upload preview ${index + 1}`} className="size-full object-cover" />
+              {/* HEIC photos can't be shown by most browsers; the fallback icon stands in until they're uploaded. */}
+              <SmartImage src={src} alt={`Upload preview ${index + 1}`} wrapperClassName="size-full" />
               <Button
                 type="button"
                 size="icon-xs"

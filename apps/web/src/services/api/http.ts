@@ -51,7 +51,7 @@ async function toApiError(response: Response): Promise<ApiError> {
   return new ApiError(response.status, body?.error?.code ?? "http_error", message, body?.error?.details);
 }
 
-async function send(method: string, path: string, options: RequestOptions, token: string | null) {
+async function attempt(method: string, path: string, options: RequestOptions, token: string | null, signal = options.signal) {
   const headers: Record<string, string> = { Accept: "application/json" };
   if (token) headers.Authorization = `Bearer ${token}`;
   if (options.body !== undefined) headers["Content-Type"] = "application/json";
@@ -61,11 +61,30 @@ async function send(method: string, path: string, options: RequestOptions, token
       method,
       headers,
       body: options.body === undefined ? undefined : JSON.stringify(options.body),
-      signal: options.signal,
+      signal,
     });
   } catch (error) {
     if (error instanceof DOMException && error.name === "AbortError") throw error;
     throw new ApiError(0, "network", "We can't reach Good Deeds right now. Check your connection and try again.");
+  }
+}
+
+const FIRST_READ_TIMEOUT_MS = 8_000;
+const SECOND_READ_TIMEOUT_MS = 20_000;
+
+const withTimeout = (signal: AbortSignal | undefined, ms: number) => AbortSignal.any([AbortSignal.timeout(ms), ...(signal ? [signal] : [])]);
+
+/**
+ * Reads that hang or fail to connect are retried once: a stalled connection
+ * would otherwise leave the whole page loading. Writes are never repeated.
+ */
+async function send(method: string, path: string, options: RequestOptions, token: string | null) {
+  if (method !== "GET") return attempt(method, path, options, token);
+  try {
+    return await attempt(method, path, options, token, withTimeout(options.signal, FIRST_READ_TIMEOUT_MS));
+  } catch (error) {
+    if (!(error instanceof ApiError)) throw error; // cancelled by the caller
+    return attempt(method, path, options, token, withTimeout(options.signal, SECOND_READ_TIMEOUT_MS));
   }
 }
 

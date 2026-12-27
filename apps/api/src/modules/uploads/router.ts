@@ -11,7 +11,7 @@ export function uploadsRouter({ env }: AppContext) {
   /** Signed params for one direct-to-Cloudinary upload into the caller's own folder. */
   router.post("/sign", requireMember, (req, res) => {
     const { kind } = parse(uploadSignSchema, req.body);
-    res.json(signUpload(env, currentUser(req).firebaseUid, kind));
+    res.json(signUpload(env, currentUser(req).id, kind));
   });
 
   return router;

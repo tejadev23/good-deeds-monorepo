@@ -46,6 +46,12 @@ They are baked in at build time, so redeploy after changing them.
 
 Never run `pnpm db:seed` against it; the seed refuses non-local databases anyway.
 
+## Troubleshooting
+
+- "We couldn't load your account" with a 403 from Vercel (an HTML page, not our JSON error): Vercel's automatic attack
+  protection is challenging that internet address. See the API project's Firewall page. It clears by itself; don't load-test
+  the live site.
+
 ## Free plan limits
 
 - Neon: 1 GB storage and 100 compute hours a month. It sleeps after 5 idle minutes, so the first request after that is slower.
