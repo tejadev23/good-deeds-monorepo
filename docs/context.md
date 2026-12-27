@@ -20,7 +20,8 @@ A social platform where real people share real good deeds and inspire the next o
 - **This repo:** pnpm + turbo monorepo — `apps/api` (Express, `/v1`), `apps/web` (Next.js), `packages/database` (Prisma/Postgres), `packages/shared` (zod + DTOs). Flutter app later.
 - **Phase 1 (API core):** done, on `main` and GitHub.
 - **Phase 2 (web on real data):** done and **merged into `main`** (merge d1a5a6e) and on GitHub. See `docs/phase-2.md` (all sections ticked). 42 API tests.
-- **Phase 2b (admin + team accounts):** done, browser-tested and **merged into `main`** locally (not pushed yet). See `docs/phase-2b.md` (all ticked). 59 API tests.
+- **Phase 2b (admin + team accounts):** done, browser-tested and **merged into `main`** and on GitHub. See `docs/phase-2b.md` (all ticked). 59 API tests.
+- **First online version (staging):** code ready for Vercel (web + API) with Neon Postgres, not deployed yet. Steps in `docs/deploy.md`.
 - **Phase 3 (not started):** challenges, help board, circles backend; go-live. Then Flutter.
 
 ## Environments
@@ -29,6 +30,7 @@ A social platform where real people share real good deeds and inspire the next o
 - **Photos:** Cloudinary cloud `drz16ujly` (shared account with DOTBot — staging only), API key **`gd-stage`** (own key, never use the `dotbot` root key). Account is in **dynamic folder mode** — uploads are signed with `asset_folder` + `public_id_prefix`, never `folder`. Keys only in `apps/api/.env` (git-ignored). Real signed upload verified 2026-12-20 (test asset left at `gd/users/staging-upload-check/deeds/`).
 
 ## Decisions
+- User wants the first version on **Vercel, free plan only**. Cursor's proposal: API on Vercel too, database on Neon Free (Singapore), staging Firebase and Cloudinary for now. (The planning chat's Vercel discussion wasn't recorded here; correct this if it decided otherwise.)
 - Suspended accounts get `403` with code `account_suspended` (`ACCOUNT_SUSPENDED` in `@repo/shared`); clients leave the app and show a "suspended" screen at once. Mobile should do the same.
 - **End-to-end browser testing is done by Claude Code in Cursor**, not the user. Test each finished phase in the browser on local data, fix what breaks, and log what was and wasn't checked. The user only takes a final look.
 - Phase 2b calls made by cursor (listed in `docs/phase-2b.md`, overrule there):
@@ -51,11 +53,12 @@ A social platform where real people share real good deeds and inspire the next o
 - Commits authored by `tejadev23 <tejayt28@gmail.com>` only, no co-author lines. Ask before anything touching real accounts or billing.
 
 ## Open items (in order)
-1. User pushes `main`, then takes a final look at the admin area.
+1. Deploy the first version: user signs in to Vercel, approves Neon, pastes the secrets; cursor does the rest and tests it (`docs/deploy.md`).
 2. Local emulator accounts for @teja23, @sira and @test are gone (never saved by an old unclean stop), but their rows are still in the local DB, so signing up again with the same email fails. Decide: recreate the logins or delete the rows.
 3. Plan Phase 3 (planning chat).
 
 ## Log (newest first)
+- 2026-12-27 [cursor] Prepared the Vercel deploy: API bundled into one function (`apps/api/tsup.vercel.config.ts`), migrations run on production builds, guards against emulator/missing settings, ACT_AS log now written before the response ends (serverless could lose it). Bundle tested locally in production mode; 59 API tests pass. Nothing deployed yet.
 - 2026-12-27 [cursor] Phase 2b browser-tested in Chrome on local data, then merged into `main`. **Passed:** `pnpm admin:grant` → Admin nav; grant/remove admin; self-demotion and last-admin removal refused; suspend/restore; report → hide deed; team account created and a deed with a photo posted as it, with Team badge; all of it in Activity. Normal user: no Admin nav, all 4 admin pages redirect to the feed, admin API answers 403. Suspended user: refused at sign-in, by URL and on every API call. Profile photo and cover change, and cover removal, work. Seed photos (6 deeds, 4 avatars) all load. **Fixed:** someone suspended while signed in stayed in the app with error messages (now a suspended screen); activity log lost names of deleted accounts and had odd wording. **Not checked:** the "last admin" count check on its own (you can only reach it in a race; self-demotion is refused first), HEIC photos, phone-size layout of the admin pages, real (non-emulator) Firebase. Test images left on staging Cloudinary: Arjun's `avatar/` and `cover/`, `gd_admin`'s and a deleted team account's `deeds/`.
 - 2026-12-27 [cursor] `pnpm dev` now runs the Auth emulator, API and web together and stops them together; Storage emulator and `storage.rules` removed; README updated.
 - 2026-12-27 [chat] User decided: Cursor does the end-to-end browser testing from now on (see Decisions).
