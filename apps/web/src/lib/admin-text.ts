@@ -84,7 +84,7 @@ export const REPORT_REASON_LABELS: Record<AdminReport["reason"], string> = {
 };
 
 const ACTION_VERBS: Record<AdminActionType, string> = {
-  GRANT_ADMIN: "made an admin",
+  GRANT_ADMIN: "gave admin to",
   REVOKE_ADMIN: "removed admin from",
   SUSPEND_USER: "suspended",
   UNSUSPEND_USER: "restored",
@@ -106,13 +106,14 @@ const RESOLUTION_PAST: Record<string, string> = {
 export function actionSummary(action: AdminAction): string {
   const verb = ACTION_VERBS[action.action];
   const details = action.details;
-  const target = action.targetUser ? ` @${action.targetUser.username}` : "";
+  // The log keeps the username, so entries still make sense once an account is gone.
+  const username = action.targetUser?.username ?? details.username;
+  const target = typeof username === "string" ? ` @${username}` : "";
   const extras: Partial<Record<AdminActionType, string>> = {
     RESOLVE_REPORT: typeof details.resolution === "string" ? ` (${RESOLUTION_PAST[details.resolution] ?? details.resolution})` : "",
     DELETE_DEED: typeof details.title === "string" ? `: "${details.title}"` : "",
     DELETE_COMMENT: typeof details.text === "string" ? `: "${details.text}"` : "",
     ACT_AS: typeof details.method === "string" ? ` — ${details.method} ${String(details.path ?? "")}` : "",
   };
-  const cli = action.actor === null && details.via === "cli" ? " (from the command line)" : "";
-  return `${verb}${target}${extras[action.action] ?? ""}${cli}`;
+  return `${verb}${target}${extras[action.action] ?? ""}`;
 }
