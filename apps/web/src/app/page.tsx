@@ -6,7 +6,7 @@ import { useRouteGuard } from "@/hooks/useSession";
 
 /** Sends people to the feed, onboarding or sign-in. */
 export default function HomePage() {
-  const { status } = useRouteGuard("home");
-  if (status === "error") return <SessionError />;
+  const { blocked } = useRouteGuard("home");
+  if (blocked) return <SessionError />;
   return <ShellSkeleton label="Welcome to Good Deeds" />;
 }

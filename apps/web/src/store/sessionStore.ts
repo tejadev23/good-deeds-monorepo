@@ -14,8 +14,9 @@ import { useUserStore } from "./userStore";
 /**
  * checking → anonymous (signed out) | onboarding (signed in, no username yet) | member.
  * `error` means Firebase signed someone in but the API couldn't be reached.
+ * `suspended` can happen at any moment: an admin suspended the signed-in account.
  */
-export type SessionStatus = "checking" | "anonymous" | "onboarding" | "member" | "error";
+export type SessionStatus = "checking" | "anonymous" | "onboarding" | "member" | "error" | "suspended";
 
 interface SessionState {
   status: SessionStatus;
@@ -49,6 +50,7 @@ export const useSessionStore = create<SessionState>((set, get) => {
       const me = await services.me.get();
       set({ me, status: me.onboarded ? "member" : "onboarding", error: null });
     } catch (error) {
+      if (get().status === "suspended") return; // `onSuspended` already handled it
       set({ status: "error", error: errorMessage(error) });
     }
   }
@@ -62,6 +64,10 @@ export const useSessionStore = create<SessionState>((set, get) => {
     start: () => {
       if (started) return;
       started = true;
+      services.auth.onSuspended(() => {
+        clearViewerData();
+        set({ status: "suspended", me: null, error: null });
+      });
       services.auth.onChange((identity) => {
         if (identity?.uid !== get().identity?.uid) clearViewerData();
         if (!identity) {

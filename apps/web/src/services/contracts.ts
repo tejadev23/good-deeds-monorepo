@@ -41,6 +41,8 @@ export interface AuthIdentity {
 export interface AuthService {
   /** Calls `listener` with the restored session, then on every sign-in / sign-out. Returns an unsubscribe. */
   onChange(listener: (identity: AuthIdentity | null) => void): () => void;
+  /** Calls `listener` when any request finds the signed-in account suspended. Returns an unsubscribe. */
+  onSuspended(listener: () => void): () => void;
   signInWithGoogle(): Promise<void>;
   signInWithEmail(email: string, password: string): Promise<void>;
   /** Creates the account and sends a verification email. */

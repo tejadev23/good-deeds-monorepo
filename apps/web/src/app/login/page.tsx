@@ -18,8 +18,8 @@ const HIGHLIGHTS = [
 ];
 
 export default function LoginPage() {
-  const { status, allowed } = useRouteGuard("auth");
-  if (status === "error") return <SessionError />;
+  const { allowed, blocked } = useRouteGuard("auth");
+  if (blocked) return <SessionError />;
   if (!allowed) return <ShellSkeleton />;
 
   return (

@@ -145,6 +145,9 @@ export interface Page<T> {
   nextCursor: string | null;
 }
 
+/** Error code (403) on every signed-in request from a suspended account. Clients should leave the app and say so. */
+export const ACCOUNT_SUSPENDED = "account_suspended";
+
 export interface ApiErrorBody {
   error: { code: string; message: string; details?: unknown };
 }

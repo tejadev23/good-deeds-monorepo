@@ -10,9 +10,9 @@ import { ROUTES } from "@/config/routes";
 import { useRouteGuard, useSignOut } from "@/hooks/useSession";
 
 export default function OnboardingPage() {
-  const { status, allowed } = useRouteGuard("onboarding");
+  const { allowed, blocked } = useRouteGuard("onboarding");
   const { signingOut, signOut } = useSignOut();
-  if (status === "error") return <SessionError />;
+  if (blocked) return <SessionError />;
   if (!allowed) return <ShellSkeleton />;
 
   return (

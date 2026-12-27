@@ -15,6 +15,7 @@ import { firebaseAuth } from "@/lib/firebase";
 
 import type { AuthIdentity, AuthService } from "../contracts";
 import { ApiError } from "../errors";
+import { onAccountSuspended } from "./http";
 
 const FIREBASE_MESSAGES: Record<string, string> = {
   "auth/invalid-credential": "That email and password don't match. Try again or reset your password.",
@@ -62,6 +63,8 @@ export const apiAuthService: AuthService = {
   onChange(listener) {
     return onAuthStateChanged(firebaseAuth(), (user) => listener(toIdentity(user)));
   },
+
+  onSuspended: onAccountSuspended,
 
   async signInWithGoogle() {
     await friendly(() => signInWithPopup(firebaseAuth(), new GoogleAuthProvider()));

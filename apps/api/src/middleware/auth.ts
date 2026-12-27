@@ -1,6 +1,6 @@
 import type { NextFunction, Request, RequestHandler, Response } from "express";
 import type { AppContext } from "../context";
-import { forbidden, needsOnboarding, unauthorized } from "../lib/errors";
+import { accountSuspended, forbidden, needsOnboarding, unauthorized } from "../lib/errors";
 import { applyActAs } from "./act-as";
 
 /**
@@ -34,7 +34,7 @@ export function authenticate(ctx: AppContext): RequestHandler {
       },
     });
 
-    if (user.status === "SUSPENDED") return next(forbidden("This account has been suspended"));
+    if (user.status === "SUSPENDED") return next(accountSuspended());
     req.user = user;
     next(await applyActAs(ctx, req, res));
   };

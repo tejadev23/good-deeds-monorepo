@@ -1,4 +1,4 @@
-import type { ApiErrorBody } from "@repo/shared";
+import { ACCOUNT_SUSPENDED, type ApiErrorBody } from "@repo/shared";
 
 import { ENV } from "@/config/env";
 import { firebaseAuth } from "@/lib/firebase";
@@ -21,6 +21,14 @@ const FALLBACK_MESSAGES: Record<number, string> = {
   404: "We couldn't find that.",
   429: "You're going a little fast — try again in a moment.",
 };
+
+const suspendedListeners = new Set<() => void>();
+
+/** Calls `listener` whenever the API says the signed-in account is suspended. Returns an unsubscribe. */
+export function onAccountSuspended(listener: () => void): () => void {
+  suspendedListeners.add(listener);
+  return () => suspendedListeners.delete(listener);
+}
 
 function buildUrl(path: string, query: RequestOptions["query"]) {
   const url = new URL(`${ENV.apiUrl}${path}`);
@@ -72,7 +80,11 @@ export async function http<T>(method: string, path: string, options: RequestOpti
   if (response.status === 401 && token) {
     response = await send(method, path, options, await idToken(true));
   }
-  if (!response.ok) throw await toApiError(response);
+  if (!response.ok) {
+    const error = await toApiError(response);
+    if (error.code === ACCOUNT_SUSPENDED) suspendedListeners.forEach((listener) => listener());
+    throw error;
+  }
   if (response.status === 204) return undefined as T;
   return (await response.json()) as T;
 }

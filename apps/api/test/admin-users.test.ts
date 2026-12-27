@@ -130,7 +130,12 @@ describe("suspensions", () => {
 
     await api().put(`/v1/admin/users/${mod.id}/suspend`).set(mod.auth).expect(403);
     await api().put(`/v1/admin/users/${asha.id}/suspend`).set(mod.auth).expect(204);
-    await api().get("/v1/me").set(asha.auth).expect(403); // suspended people are locked out
+    // Suspended people are locked out of everything, with a code clients can recognise.
+    for (const path of ["/v1/me", "/v1/deeds", "/v1/notifications"]) {
+      const locked = await api().get(path).set(asha.auth).expect(403);
+      expect(locked.body.error.code).toBe("account_suspended");
+    }
+    await api().post("/v1/deeds").set(asha.auth).send(deedBody()).expect(403);
     expect((await api().get("/v1/deeds").set(ben.auth).expect(200)).body.items).toEqual([]); // and their deeds disappear
 
     await api().delete(`/v1/admin/users/${asha.id}/suspend`).set(mod.auth).expect(204);

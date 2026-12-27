@@ -2,6 +2,7 @@
 
 Base URL: `http://localhost:4100/v1` locally. Send `Authorization: Bearer <Firebase ID token>` when signed in.
 Errors always look like `{ "error": { "code": "not_found", "message": "Deed not found" } }`.
+A suspended account gets `403` with code `account_suspended` on every signed-in request; clients should leave the app and say so.
 Lists return `{ "items": [...], "nextCursor": "…" | null }`; pass `?cursor=<nextCursor>&limit=20` for the next page.
 
 Guards: 🌐 anyone · 🔑 signed in · 👤 signed in + onboarded · 🛡 admin
