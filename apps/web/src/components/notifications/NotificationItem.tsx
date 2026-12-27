@@ -11,6 +11,7 @@ import {
   UserPlusRoundedLinear,
 } from "solar-icon-set";
 
+import { TeamBadge } from "@/components/common/TeamBadge";
 import { UserAvatar } from "@/components/common/UserAvatar";
 import { formatRelativeTime } from "@/lib/format";
 import { describeNotification, type NotificationType } from "@/lib/notification-text";
@@ -60,7 +61,8 @@ export function NotificationItem({ notification, onOpen }: { notification: AppNo
         </div>
         <div className="min-w-0 flex-1 space-y-1">
           <p className="text-sm leading-snug">
-            <span className="font-semibold">{view.lead}</span> {view.body}
+            <span className="font-semibold">{view.lead}</span>
+            {notification.actor?.isTeam && <TeamBadge className="ml-1.5 align-middle" />} {view.body}
           </p>
           {view.quote && <p className="line-clamp-2 rounded-xl border-l-2 border-sage bg-card/70 px-3 py-1.5 text-sm text-foreground/80">{view.quote}</p>}
           <p className="text-xs text-muted-foreground">{formatRelativeTime(notification.createdAt)}</p>

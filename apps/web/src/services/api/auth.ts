@@ -15,6 +15,7 @@ import { firebaseAuth } from "@/lib/firebase";
 
 import type { AuthIdentity, AuthService } from "../contracts";
 import { ApiError } from "../errors";
+import { onAccountSuspended } from "./http";
 
 const FIREBASE_MESSAGES: Record<string, string> = {
   "auth/invalid-credential": "That email and password don't match. Try again or reset your password.",
@@ -31,7 +32,7 @@ const FIREBASE_MESSAGES: Record<string, string> = {
   "auth/operation-not-allowed": "This sign-in method isn't enabled for this Firebase project.",
 };
 
-const CONFIG_HINT = "Sign-in isn't configured correctly. Check the NEXT_PUBLIC_FIREBASE_* settings (or start the emulator with `pnpm emulators`).";
+const CONFIG_HINT = "Sign-in isn't configured correctly. Check the NEXT_PUBLIC_FIREBASE_* settings (or start the emulator with `pnpm dev`).";
 
 /** Closing the Google window isn't an error worth showing. */
 const SILENT_CODES = new Set(["auth/popup-closed-by-user", "auth/cancelled-popup-request"]);
@@ -62,6 +63,8 @@ export const apiAuthService: AuthService = {
   onChange(listener) {
     return onAuthStateChanged(firebaseAuth(), (user) => listener(toIdentity(user)));
   },
+
+  onSuspended: onAccountSuspended,
 
   async signInWithGoogle() {
     await friendly(() => signInWithPopup(firebaseAuth(), new GoogleAuthProvider()));

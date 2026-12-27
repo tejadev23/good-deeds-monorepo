@@ -10,13 +10,16 @@ export function createId(prefix: string): string {
   return `${prefix}_${Date.now().toString(36)}${random}`;
 }
 
+/**
+ * Up to two initials from the first letter of each word, letters only:
+ * "Admin (dev)" → "AD", "Meera" → "M". Falls back to "?" when there are no letters.
+ */
 export function initials(name: string): string {
-  return name
-    .split(" ")
-    .filter(Boolean)
-    .slice(0, 2)
-    .map((part) => part[0]?.toUpperCase() ?? "")
-    .join("");
+  const letters = name
+    .split(/\s+/)
+    .map((word) => word.match(/\p{L}/u)?.[0])
+    .filter((letter): letter is string => letter !== undefined);
+  return letters.slice(0, 2).join("").toUpperCase() || "?";
 }
 
 export function wait(ms: number): Promise<void> {

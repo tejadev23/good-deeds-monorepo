@@ -4,12 +4,12 @@ import type { CommentDto, DeedDto, NotificationDto, UserSummaryDto } from "@repo
 /** Placeholder id for "no viewer" so viewer-relation filters match nothing. */
 export const NO_VIEWER = "00000000-0000-0000-0000-000000000000";
 
-export const userSummarySelect = { id: true, username: true, name: true, avatarUrl: true } as const;
+export const userSummarySelect = { id: true, username: true, name: true, avatarUrl: true, isTeam: true } as const;
 
 type UserSummaryRow = Prisma.UserGetPayload<{ select: typeof userSummarySelect }>;
 
 export function toUserSummary(user: UserSummaryRow): UserSummaryDto {
-  return { id: user.id, username: user.username ?? "", name: user.name, avatarUrl: user.avatarUrl };
+  return { id: user.id, username: user.username ?? "", name: user.name, avatarUrl: user.avatarUrl, isTeam: user.isTeam };
 }
 
 export const toDateOnly = (date: Date) => date.toISOString().slice(0, 10);

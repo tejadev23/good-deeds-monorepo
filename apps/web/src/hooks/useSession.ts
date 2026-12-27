@@ -40,18 +40,19 @@ const ALLOWED: Record<Area, SessionStatus | null> = { home: null, app: "member",
 
 /**
  * Sends people to the right place: signed-out → sign-in, signed-in without a
- * username → onboarding, members away from the auth pages.
+ * username → onboarding, members away from the auth pages. `blocked` means
+ * show `SessionError` instead: the account can't be loaded or is suspended.
  */
 export function useRouteGuard(area: Area) {
   const router = useRouter();
-  const { status, error, retry } = useSession();
+  const { status } = useSession();
   const target = REDIRECTS[area][status];
 
   useEffect(() => {
     if (target) router.replace(target);
   }, [target, router]);
 
-  return { status, allowed: status === ALLOWED[area], error, retry };
+  return { allowed: status === ALLOWED[area], blocked: status === "error" || status === "suspended" };
 }
 
 export function useSignOut() {

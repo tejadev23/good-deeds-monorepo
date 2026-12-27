@@ -1,14 +1,16 @@
 import type { ComponentType } from "react";
-import { AddCircleLinear, BellLinear, BookmarkLinear, CompassLinear, HomeSmileLinear, UserRoundedLinear } from "solar-icon-set";
+import { AddCircleLinear, BellLinear, BookmarkLinear, CompassLinear, HomeSmileLinear, ShieldUserLinear, UserRoundedLinear } from "solar-icon-set";
 import type { SolarIconProps } from "solar-icon-set";
 
 import { ROUTES } from "@/config/routes";
 
 export interface NavItem {
-  key: "feed" | "discover" | "create" | "notifications" | "saved" | "profile";
+  key: "feed" | "discover" | "create" | "notifications" | "saved" | "profile" | "admin";
   label: string;
   href: (username: string) => string;
   icon: ComponentType<SolarIconProps>;
+  /** Only shown to admins. */
+  adminOnly?: boolean;
 }
 
 export const NAV_ITEMS: NavItem[] = [
@@ -18,6 +20,7 @@ export const NAV_ITEMS: NavItem[] = [
   { key: "notifications", label: "Notifications", href: () => ROUTES.notifications, icon: BellLinear },
   { key: "saved", label: "Saved", href: () => ROUTES.saved, icon: BookmarkLinear },
   { key: "profile", label: "Profile", href: (username) => ROUTES.profile(username), icon: UserRoundedLinear },
+  { key: "admin", label: "Admin", href: () => ROUTES.admin.overview, icon: ShieldUserLinear, adminOnly: true },
 ];
 
 /** Matches the path, and any query parameters the nav link carries (e.g. a profile's ?name=). */

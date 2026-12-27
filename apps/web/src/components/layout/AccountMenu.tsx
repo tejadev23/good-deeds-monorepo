@@ -2,11 +2,12 @@
 
 import type { ReactNode } from "react";
 import Link from "next/link";
-import { BookmarkLinear, Logout3Linear, UserRoundedLinear } from "solar-icon-set";
+import { BookmarkLinear, Logout3Linear, ShieldUserLinear, UserRoundedLinear } from "solar-icon-set";
 
 import { UserAvatar } from "@/components/common/UserAvatar";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuSeparator, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
 import { ROUTES } from "@/config/routes";
+import { useIsAdmin } from "@/hooks/useAdmin";
 import { useMe, useSignOut } from "@/hooks/useSession";
 
 type AccountMenuProps = { trigger: ReactNode; align?: "start" | "end"; side?: "top" | "bottom" };
@@ -14,6 +15,7 @@ type AccountMenuProps = { trigger: ReactNode; align?: "start" | "end"; side?: "t
 export function AccountMenu({ trigger, align = "start", side = "top" }: AccountMenuProps) {
   const user = useMe();
   const { signingOut, signOut } = useSignOut();
+  const isAdmin = useIsAdmin();
   if (!user?.username) return null;
 
   return (
@@ -38,6 +40,13 @@ export function AccountMenu({ trigger, align = "start", side = "top" }: AccountM
             <BookmarkLinear size={18} /> Saved deeds
           </Link>
         </DropdownMenuItem>
+        {isAdmin && (
+          <DropdownMenuItem asChild>
+            <Link href={ROUTES.admin.overview}>
+              <ShieldUserLinear size={18} /> Admin
+            </Link>
+          </DropdownMenuItem>
+        )}
         <DropdownMenuSeparator />
         <DropdownMenuItem variant="destructive" disabled={signingOut} onSelect={() => void signOut()}>
           <Logout3Linear size={18} /> {signingOut ? "Signing out…" : "Sign out"}

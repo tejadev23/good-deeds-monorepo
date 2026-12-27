@@ -10,6 +10,8 @@ export interface UserSummaryDto {
   username: string;
   name: string;
   avatarUrl: string | null;
+  /** Official Good Deeds team account — show a "Team" badge next to the name. */
+  isTeam: boolean;
 }
 
 /** Someone worth following, with how many deeds they shared in the last 30 days. */
@@ -34,6 +36,8 @@ export interface MeDto {
   name: string;
   avatarUrl: string | null;
   role: "USER" | "ADMIN";
+  /** True while an admin is acting as a team account (`X-Act-As`). */
+  isTeam: boolean;
   onboarded: boolean;
 }
 
@@ -140,6 +144,9 @@ export interface Page<T> {
   items: T[];
   nextCursor: string | null;
 }
+
+/** Error code (403) on every signed-in request from a suspended account. Clients should leave the app and say so. */
+export const ACCOUNT_SUSPENDED = "account_suspended";
 
 export interface ApiErrorBody {
   error: { code: string; message: string; details?: unknown };

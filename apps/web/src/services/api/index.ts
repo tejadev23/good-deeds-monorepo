@@ -1,4 +1,5 @@
 import type { Services } from "../contracts";
+import { apiAdminService } from "./admin";
 import { apiAuthService } from "./auth";
 import { apiCommentService } from "./comments";
 import { apiDeedService } from "./deeds";
@@ -17,4 +18,5 @@ export const apiServices: Services = {
   notifications: apiNotificationService,
   uploads: apiUploadService,
   reports: apiReportService,
+  admin: apiAdminService,
 };

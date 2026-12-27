@@ -13,6 +13,8 @@ import { useDeedStore } from "@/store/deedStore";
 import { useFeedStore } from "@/store/feedStore";
 import type { DeedCategory } from "@/types";
 
+import { usePostAs } from "./usePostAs";
+
 export const MAX_IMAGES = LIMITS.deedImages;
 export const TITLE_LIMIT = LIMITS.deedTitle;
 export const DESCRIPTION_LIMIT = LIMITS.deedDescription;
@@ -57,6 +59,7 @@ export function useCreateDeed() {
   const [errors, setErrors] = useState<FormErrors>({});
   const [processingImages, setProcessingImages] = useState(false);
   const [phase, setPhase] = useState<SubmitPhase>("idle");
+  const postAs = usePostAs();
 
   // The inspiring deed (for the preview) — default the category to its category.
   const origin = useDeedStore((s) => (values.inspiredById ? s.byId[values.inspiredById] : undefined));
@@ -111,7 +114,8 @@ export function useCreateDeed() {
     if (Object.keys(nextErrors).length > 0 || !values.category) return;
     try {
       setPhase(images.length ? "uploading" : "publishing");
-      const uploaded = await Promise.all(images.map((image) => services.uploads.upload(image.blob, "deeds")));
+      // Photos go into the folder of whoever is posting, so a team post uses the team's folder.
+      const uploaded = await Promise.all(images.map((image) => services.uploads.upload(image.blob, "deeds", postAs.actAs)));
       setPhase("publishing");
       const deed = await createDeed({
         title: values.title.trim(),
@@ -121,7 +125,7 @@ export function useCreateDeed() {
         location: values.location.trim() || undefined,
         images: uploaded,
         inspiredById: origin ? origin.id : undefined,
-      });
+      }, postAs.actAs);
       resetFeedFilters();
       toast.success("Your good deed is live 🌱", { description: "Thank you for inspiring the community." });
       router.push(ROUTES.deed(deed.id));
@@ -144,5 +148,6 @@ export function useCreateDeed() {
     submitting: phase !== "idle",
     submit,
     isDirty,
+    postAs,
   };
 }

@@ -5,6 +5,7 @@ import { assertOwnImage } from "../../lib/cloudinary";
 import { badRequest, forbidden, notFound, tooMany } from "../../lib/errors";
 import { deedInclude } from "../../lib/serializers";
 import { notify } from "../notifications/notify";
+import { logAdminAction } from "../admin/log";
 
 /** Ids the viewer must not see (blocked either way). */
 export async function hiddenAuthorIds(db: Database, viewerId: string | undefined) {
@@ -124,8 +125,14 @@ export async function createDeed(db: Database, env: Env, author: User, input: Cr
 }
 
 export async function deleteDeed(db: Database, user: User, id: string) {
-  const deed = await db.deed.findFirst({ where: { id, deletedAt: null }, select: { authorId: true } });
+  const deed = await db.deed.findFirst({ where: { id, deletedAt: null }, select: { authorId: true, title: true } });
   if (!deed) throw notFound("Deed");
-  if (deed.authorId !== user.id && user.role !== "ADMIN") throw forbidden("Only the author can delete this deed");
-  await db.deed.update({ where: { id }, data: { deletedAt: new Date() } });
+  const asAdmin = deed.authorId !== user.id;
+  if (asAdmin && user.role !== "ADMIN") throw forbidden("Only the author can delete this deed");
+  await db.$transaction(async (tx) => {
+    await tx.deed.update({ where: { id }, data: { deletedAt: new Date() } });
+    if (asAdmin) {
+      await logAdminAction(tx, { actorId: user.id, action: "DELETE_DEED", targetType: "DEED", targetId: id, details: { title: deed.title } });
+    }
+  });
 }

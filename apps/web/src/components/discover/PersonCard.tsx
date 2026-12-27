@@ -1,5 +1,6 @@
 import Link from "next/link";
 
+import { TeamBadge } from "@/components/common/TeamBadge";
 import { FollowButton } from "@/components/common/FollowButton";
 import { UserAvatar } from "@/components/common/UserAvatar";
 import { ROUTES } from "@/config/routes";
@@ -14,6 +15,7 @@ export function PersonCard({ user }: { user: SuggestedUser }) {
       <UserAvatar user={user} size="lg" linked />
       <Link href={ROUTES.profile(user.username)} className="min-w-0 max-w-full hover:underline">
         <p className="truncate font-semibold leading-tight">{user.name}</p>
+        {user.isTeam && <TeamBadge className="mx-auto my-0.5" />}
         <p className="truncate text-xs text-muted-foreground">@{user.username}</p>
       </Link>
       <p className="text-xs text-muted-foreground">{note}</p>

@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { ChatRoundLineLinear, TrashBinMinimalisticLinear } from "solar-icon-set";
 
+import { TeamBadge } from "@/components/common/TeamBadge";
 import { ErrorState } from "@/components/common/ErrorState";
 import { UserAvatar } from "@/components/common/UserAvatar";
 import { Button } from "@/components/ui/button";
@@ -37,6 +38,7 @@ function CommentItem({ comment, thread }: { comment: Comment; thread: Thread }) 
           <Link href={ROUTES.profile(author.username)} className="text-sm font-semibold hover:underline">
             {author.name}
           </Link>
+          {author.isTeam && <TeamBadge className="ml-1.5 align-middle" />}
           <p className="whitespace-pre-line break-words text-sm text-foreground/90">{comment.text}</p>
         </div>
         <div className="mt-1 flex items-center gap-2 pl-3">

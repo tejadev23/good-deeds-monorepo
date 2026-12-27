@@ -21,7 +21,7 @@ interface DeedState {
   /** Optimistic like / save / "I was there", rolled back if the API refuses. */
   react: (id: string, reaction: Reaction, on: boolean) => Promise<void>;
   bumpComments: (id: string, delta: number) => void;
-  create: (input: CreateDeedInput) => Promise<Deed>;
+  create: (input: CreateDeedInput, actAs?: string) => Promise<Deed>;
   remove: (id: string) => Promise<void>;
   reset: () => void;
 }
@@ -81,8 +81,8 @@ export const useDeedStore = create<DeedState>((set, get) => {
 
     bumpComments: (id, delta) => update(id, (deed) => ({ ...deed, counts: { ...deed.counts, comments: Math.max(0, deed.counts.comments + delta) } })),
 
-    create: async (input) => {
-      const deed = await services.deeds.create(input);
+    create: async (input, actAs) => {
+      const deed = await services.deeds.create(input, actAs);
       get().keep([deed]);
       const lists = useListStore.getState();
       for (const scope of ["all", "following"] as const) {

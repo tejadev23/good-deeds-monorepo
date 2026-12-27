@@ -1,4 +1,4 @@
-import type { ApiErrorBody } from "@repo/shared";
+import { ACCOUNT_SUSPENDED, type ApiErrorBody } from "@repo/shared";
 
 import { ENV } from "@/config/env";
 import { firebaseAuth } from "@/lib/firebase";
@@ -11,6 +11,8 @@ export interface RequestOptions {
   query?: Record<string, QueryValue>;
   body?: unknown;
   signal?: AbortSignal;
+  /** Admins only: run this request as a team account (`X-Act-As`). */
+  actAs?: string;
 }
 
 const FALLBACK_MESSAGES: Record<number, string> = {
@@ -19,6 +21,14 @@ const FALLBACK_MESSAGES: Record<number, string> = {
   404: "We couldn't find that.",
   429: "You're going a little fast — try again in a moment.",
 };
+
+const suspendedListeners = new Set<() => void>();
+
+/** Calls `listener` whenever the API says the signed-in account is suspended. Returns an unsubscribe. */
+export function onAccountSuspended(listener: () => void): () => void {
+  suspendedListeners.add(listener);
+  return () => suspendedListeners.delete(listener);
+}
 
 function buildUrl(path: string, query: RequestOptions["query"]) {
   const url = new URL(`${ENV.apiUrl}${path}`);
@@ -45,6 +55,7 @@ async function send(method: string, path: string, options: RequestOptions, token
   const headers: Record<string, string> = { Accept: "application/json" };
   if (token) headers.Authorization = `Bearer ${token}`;
   if (options.body !== undefined) headers["Content-Type"] = "application/json";
+  if (options.actAs) headers["X-Act-As"] = options.actAs;
   try {
     return await fetch(buildUrl(path, options.query), {
       method,
@@ -69,14 +80,18 @@ export async function http<T>(method: string, path: string, options: RequestOpti
   if (response.status === 401 && token) {
     response = await send(method, path, options, await idToken(true));
   }
-  if (!response.ok) throw await toApiError(response);
+  if (!response.ok) {
+    const error = await toApiError(response);
+    if (error.code === ACCOUNT_SUSPENDED) suspendedListeners.forEach((listener) => listener());
+    throw error;
+  }
   if (response.status === 204) return undefined as T;
   return (await response.json()) as T;
 }
 
 export const api = {
   get: <T>(path: string, query?: RequestOptions["query"], signal?: AbortSignal) => http<T>("GET", path, { query, signal }),
-  post: <T>(path: string, body?: unknown) => http<T>("POST", path, { body }),
+  post: <T>(path: string, body?: unknown, actAs?: string) => http<T>("POST", path, { body, actAs }),
   patch: <T>(path: string, body: unknown) => http<T>("PATCH", path, { body }),
   put: (path: string) => http<void>("PUT", path),
   delete: (path: string) => http<void>("DELETE", path),

@@ -15,6 +15,7 @@ import { toDateInputValue } from "@/lib/format";
 
 import { CategoryPicker } from "./CategoryPicker";
 import { InspiredByPreview } from "./InspiredByPreview";
+import { PostAsPicker } from "./PostAsPicker";
 import { FieldError } from "./FieldError";
 import { ImageUploader } from "./ImageUploader";
 
@@ -41,6 +42,7 @@ export function CreateDeedForm() {
       }}
       className="space-y-5"
     >
+      {form.postAs.teams.length > 0 && <PostAsPicker teams={form.postAs.teams} value={form.postAs.value} onChange={form.postAs.setValue} />}
       {form.origin && <InspiredByPreview deed={form.origin} onRemove={() => form.setField("inspiredById", "")} />}
 
       <Card>

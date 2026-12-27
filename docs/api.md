@@ -2,6 +2,7 @@
 
 Base URL: `http://localhost:4100/v1` locally. Send `Authorization: Bearer <Firebase ID token>` when signed in.
 Errors always look like `{ "error": { "code": "not_found", "message": "Deed not found" } }`.
+A suspended account gets `403` with code `account_suspended` on every signed-in request; clients should leave the app and say so.
 Lists return `{ "items": [...], "nextCursor": "…" | null }`; pass `?cursor=<nextCursor>&limit=20` for the next page.
 
 Guards: 🌐 anyone · 🔑 signed in · 👤 signed in + onboarded · 🛡 admin
@@ -66,5 +67,28 @@ for `expiresIn` seconds. The account uses Cloudinary's dynamic folder mode, so `
 | Method | Path | | Notes |
 | --- | --- | --- | --- |
 | POST | `/reports` | 👤 | `{ targetType, targetId, reason, details? }` |
+
+## Admin
+Everything under `/admin` needs an admin (🛡). Responses never include emails or Firebase uids. Every change is
+written to the action log (`GET /admin/actions`), as are admins deleting other people's deeds or comments.
+
+| Method | Path | | Notes |
+| --- | --- | --- | --- |
+| GET | `/admin/overview` | 🛡 | `AdminOverviewDto`: totals (members, team accounts, deeds, open reports), weekly active users, signups and deeds per UTC day for the last 30 days (zero-filled, oldest first) |
+| GET | `/admin/users` | 🛡 | `?q=&role=USER\|ADMIN&status=ACTIVE\|SUSPENDED&team=true\|false&cursor=&limit=` → `Page<AdminUserDto>`. `q` matches username or name, or an exact email |
+| PUT · DELETE | `/admin/users/:id/admin` | 🛡 | Grant / remove admin → 204. `403` to remove your own; `409` for the last admin, team accounts or suspended people |
+| PUT · DELETE | `/admin/users/:id/suspend` | 🛡 | Suspend / restore → 204. `403` for yourself; `409` for admins (remove the role first) |
 | GET | `/admin/reports` | 🛡 | Open reports, newest first → `Page<AdminReportDto>` (with a `target` preview: label, author, removed; `null` if the item is gone) |
-| POST | `/admin/reports/:id/resolve` | 🛡 | `{ action: dismiss \| hide_deed \| remove_comment \| suspend_user }` |
+| POST | `/admin/reports/:id/resolve` | 🛡 | `{ action: dismiss \| hide_deed \| remove_comment \| suspend_user }` → 204. Closes every open report on the same item |
+| GET | `/admin/actions` | 🛡 | `?actorId=&targetId=&cursor=&limit=` → `Page<AdminActionDto>`, newest first. `actor: null` means the CLI |
+| POST | `/admin/team-accounts` | 🛡 | `{ username, name, bio?, location?, interests? }` → `201 AdminUserDto`. An onboarded team (house) account that can never sign in |
+
+The first admin is made from a terminal with `pnpm admin:grant <email>` (the person must have signed in once).
+`ADMIN_EMAILS` still makes those emails admins on their first sign-in.
+
+### Team accounts and `X-Act-As`
+Team accounts are official house accounts (`isTeam: true` on every user summary, profile and `MeDto`; clients show a
+"Team" badge next to the name). An admin acts as one by adding `X-Act-As: <team account id>` to any request: it then
+runs as the team account, uploads go to that account's folder, and `GET /me` returns it (with `email: ""`).
+`403` when the caller isn't an admin, the id isn't an active team account, or the route is under `/admin`; `400` for a
+malformed id. Every write (POST/PUT/PATCH/DELETE) made this way is logged as `ACT_AS` with method, path and status.

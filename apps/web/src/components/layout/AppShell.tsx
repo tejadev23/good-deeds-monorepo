@@ -16,12 +16,12 @@ import { RightRail } from "./RightRail";
 import { ShellSkeleton } from "./ShellSkeleton";
 import { Sidebar } from "./Sidebar";
 
-const WIDE_ROUTES = [ROUTES.discover, "/u"];
+const WIDE_ROUTES = [ROUTES.discover, "/u", ROUTES.admin.overview];
 
 /** Signed-in members only; mounts the shell once they're in. */
 export function AppShell({ children }: { children: ReactNode }) {
-  const { status, allowed } = useRouteGuard("app");
-  if (status === "error") return <SessionError />;
+  const { allowed, blocked } = useRouteGuard("app");
+  if (blocked) return <SessionError />;
   if (!allowed) return <ShellSkeleton />;
   return <MemberShell>{children}</MemberShell>;
 }

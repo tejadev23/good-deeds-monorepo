@@ -1,5 +1,11 @@
 import type {
+  AdminActionDto,
+  AdminOverviewDto,
+  AdminReportDto,
+  AdminUserDto,
   CategoryKey,
+  CreateTeamAccountInput,
+  ResolveReportAction,
   CommentDto,
   CreateDeedInput,
   DeedDto,
@@ -35,6 +41,8 @@ export interface AuthIdentity {
 export interface AuthService {
   /** Calls `listener` with the restored session, then on every sign-in / sign-out. Returns an unsubscribe. */
   onChange(listener: (identity: AuthIdentity | null) => void): () => void;
+  /** Calls `listener` when any request finds the signed-in account suspended. Returns an unsubscribe. */
+  onSuspended(listener: () => void): () => void;
   signInWithGoogle(): Promise<void>;
   signInWithEmail(email: string, password: string): Promise<void>;
   /** Creates the account and sends a verification email. */
@@ -83,7 +91,8 @@ export interface FeedParams {
 export interface DeedService {
   list(params: FeedParams, cursor?: string): Promise<Page<DeedDto>>;
   get(id: string): Promise<DeedDto>;
-  create(input: CreateDeedInput): Promise<DeedDto>;
+  /** `actAs`: admins posting as a team account. */
+  create(input: CreateDeedInput, actAs?: string): Promise<DeedDto>;
   remove(id: string): Promise<void>;
   ripples(id: string, cursor?: string): Promise<Page<DeedDto>>;
   setLiked(id: string, liked: boolean): Promise<void>;
@@ -116,11 +125,30 @@ export interface UploadedImage {
 
 export interface UploadService {
   /** Uploads one (already resized) photo straight to Cloudinary using a signature from the API. */
-  upload(file: Blob, kind: UploadKind): Promise<UploadedImage>;
+  upload(file: Blob, kind: UploadKind, actAs?: string): Promise<UploadedImage>;
 }
 
 export interface ReportService {
   create(input: ReportInput): Promise<void>;
+}
+
+export interface AdminUserFilters {
+  q?: string;
+  role?: "USER" | "ADMIN";
+  status?: "ACTIVE" | "SUSPENDED";
+  team?: boolean;
+}
+
+/** `/v1/admin` — only works for admins. */
+export interface AdminService {
+  overview(): Promise<AdminOverviewDto>;
+  users(filters: AdminUserFilters, cursor?: string): Promise<Page<AdminUserDto>>;
+  setAdmin(userId: string, admin: boolean): Promise<void>;
+  setSuspended(userId: string, suspended: boolean): Promise<void>;
+  reports(cursor?: string): Promise<Page<AdminReportDto>>;
+  resolveReport(reportId: string, action: ResolveReportAction): Promise<void>;
+  actions(cursor?: string): Promise<Page<AdminActionDto>>;
+  createTeamAccount(input: CreateTeamAccountInput): Promise<AdminUserDto>;
 }
 
 export interface Services {
@@ -132,4 +160,5 @@ export interface Services {
   notifications: NotificationService;
   uploads: UploadService;
   reports: ReportService;
+  admin: AdminService;
 }

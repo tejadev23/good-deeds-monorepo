@@ -14,6 +14,12 @@ export const ROUTES = {
   profile: (username: string) => `/u?name=${encodeURIComponent(username)}`,
   deed: (id: string) => `/deed?id=${id}`,
   createInspiredBy: (deedId: string) => `/create?inspiredBy=${deedId}`,
+  admin: {
+    overview: "/admin",
+    users: "/admin/users",
+    reports: "/admin/reports",
+    activity: "/admin/activity",
+  },
 } as const;
 
 /** Base path when the site is served from a sub-folder (e.g. GitHub Pages project sites). */

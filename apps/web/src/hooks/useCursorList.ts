@@ -11,7 +11,7 @@ import type { Deed, UserSummary } from "@/types";
  * Loads a cached, cursor-paginated list. `key` identifies the list (null =
  * don't load yet); `fetchPage` and `keep` may change every render.
  */
-function useCursorList<T extends { id: string }>(key: string | null, fetchPage: PageFetcher<T>, keep: (items: T[]) => void) {
+export function useCursorList<T extends { id: string }>(key: string | null, fetchPage: PageFetcher<T>, keep: (items: T[]) => void) {
   const entry = useListStore((s) => (key ? s.lists[key] : undefined)) ?? EMPTY_LIST;
   const latest = useRef({ fetchPage, keep });
   useEffect(() => {

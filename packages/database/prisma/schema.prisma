@@ -27,6 +27,25 @@ enum UserRole {
   ADMIN
 }
 
+enum AdminActionType {
+  GRANT_ADMIN
+  REVOKE_ADMIN
+  SUSPEND_USER
+  UNSUSPEND_USER
+  RESOLVE_REPORT
+  DELETE_DEED
+  DELETE_COMMENT
+  CREATE_TEAM_ACCOUNT
+  ACT_AS
+}
+
+enum AdminTargetType {
+  USER
+  DEED
+  COMMENT
+  REPORT
+}
+
 enum UserStatus {
   ACTIVE
   SUSPENDED
@@ -105,6 +124,8 @@ model User {
   interests   Category[]
   role        UserRole   @default(USER)
   status      UserStatus @default(ACTIVE)
+  /// House account run by the team (shown with a "Team" badge). Never signs in; admins act as it.
+  isTeam      Boolean    @default(false) @map("is_team")
   onboardedAt DateTime?  @map("onboarded_at")
   createdAt   DateTime   @default(now()) @map("created_at")
   updatedAt   DateTime   @updatedAt @map("updated_at")
@@ -131,6 +152,7 @@ model User {
   deviceTokens       DeviceToken[]
   blocking           Block[]                @relation("Blocker")
   blockedBy          Block[]                @relation("Blocked")
+  adminActions       AdminAction[]
 
   @@map("users")
 }
@@ -445,4 +467,23 @@ model DeviceToken {
 
   @@index([userId])
   @@map("device_tokens")
+}
+
+/// Every admin action, for accountability. Append-only; never edited or deleted by the app.
+model AdminAction {
+  id         String           @id @default(uuid(7)) @db.Uuid
+  /// Null when the action came from the CLI (`pnpm admin:grant`).
+  actorId    String?          @map("actor_id") @db.Uuid
+  action     AdminActionType
+  targetType AdminTargetType? @map("target_type")
+  targetId   String?          @map("target_id") @db.Uuid
+  details    Json             @default("{}")
+  createdAt  DateTime         @default(now()) @map("created_at")
+
+  actor User? @relation(fields: [actorId], references: [id], onDelete: SetNull)
+
+  @@index([createdAt, id])
+  @@index([actorId, createdAt])
+  @@index([targetId, createdAt])
+  @@map("admin_actions")
 }

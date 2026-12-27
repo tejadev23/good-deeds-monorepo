@@ -4,6 +4,7 @@ import { useState } from "react";
 import Link from "next/link";
 import { CalendarLinear, MapPointLinear } from "solar-icon-set";
 
+import { TeamBadge } from "@/components/common/TeamBadge";
 import { CategoryBadge } from "@/components/common/CategoryBadge";
 import { UserAvatar } from "@/components/common/UserAvatar";
 import { InspiredByLine } from "@/components/ripples/InspiredByLine";
@@ -58,6 +59,7 @@ export function DeedCard({ deed, variant = "feed", onCommentClick, onDeleted }: 
             <Link href={ROUTES.profile(author.username)} className="truncate font-semibold hover:underline">
               {author.name}
             </Link>
+            {author.isTeam && <TeamBadge />}
             <span className="text-sm text-muted-foreground">· {formatRelativeTime(deed.createdAt)}</span>
           </div>
           <p className="flex items-center gap-1 truncate text-xs text-muted-foreground">

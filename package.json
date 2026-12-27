@@ -3,7 +3,8 @@
   "private": true,
   "description": "Good Deeds — web, API and (later) mobile in one workspace",
   "scripts": {
-    "dev": "turbo run dev",
+    "dev": "PATH=\"/opt/homebrew/opt/openjdk@21/bin:$PATH\" firebase emulators:exec --only auth --ui --project demo-good-deeds --import=.firebase-data --export-on-exit=.firebase-data \"pnpm dev:apps\"",
+    "dev:apps": "turbo run dev",
     "build": "turbo run build",
     "typecheck": "turbo run typecheck",
     "test": "turbo run test",
@@ -13,7 +14,8 @@
     "db:generate": "pnpm --filter @repo/database generate",
     "db:studio": "pnpm --filter @repo/database studio",
     "db:seed": "pnpm --filter @repo/database seed",
-    "emulators": "PATH=\"/opt/homebrew/opt/openjdk@21/bin:$PATH\" firebase emulators:start --only auth,storage --project demo-good-deeds --import=.firebase-data --export-on-exit"
+    "admin:grant": "pnpm --filter @repo/database admin:grant",
+    "emulators": "PATH=\"/opt/homebrew/opt/openjdk@21/bin:$PATH\" firebase emulators:start --only auth --project demo-good-deeds --import=.firebase-data --export-on-exit"
   },
   "devDependencies": {
     "turbo": "^2.5.0",

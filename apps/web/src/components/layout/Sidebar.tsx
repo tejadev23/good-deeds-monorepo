@@ -8,6 +8,7 @@ import { Logo } from "@/components/common/Logo";
 import { UserAvatar } from "@/components/common/UserAvatar";
 import { Button } from "@/components/ui/button";
 import { ROUTES } from "@/config/routes";
+import { useIsAdmin } from "@/hooks/useAdmin";
 import { useMe } from "@/hooks/useSession";
 
 import { AccountMenu } from "./AccountMenu";
@@ -18,6 +19,7 @@ export function Sidebar() {
   const pathname = usePathname();
   const search = useSearchParams();
   const user = useMe();
+  const isAdmin = useIsAdmin();
   if (!user?.username) return null;
   const username = user.username;
 
@@ -26,7 +28,7 @@ export function Sidebar() {
       <Logo className="px-2" showTagline />
 
       <nav aria-label="Main" className="flex flex-col gap-1">
-        {NAV_ITEMS.filter((item) => item.key !== "create").map((item) => {
+        {NAV_ITEMS.filter((item) => item.key !== "create" && (!item.adminOnly || isAdmin)).map((item) => {
           const href = item.href(username);
           const active = isNavActive(pathname, search, href);
           const Icon = item.icon;
