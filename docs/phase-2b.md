@@ -83,13 +83,16 @@ Read `CLAUDE.md` and `docs/context.md` first. Branch: `phase-2b`.
 - [x] No team accounts are created by migrations or by production code. Admins create them by hand.
 
 ### C. Seed and polish (dev/staging only)
-- [ ] `pnpm db:seed` (built; waiting on one real run against staging Cloudinary):
+- [x] `pnpm db:seed` (run against staging Cloudinary on 2026-12-27; a second run reused the same photos):
   - Uploads sample photos into each seed person's Cloudinary folder (`gd/users/<uid>/deeds|avatar`) when Cloudinary is configured, so deeds and avatars have images.
   - Still refuses production and non-local databases.
 - [x] Seed display names lose "(seed)" ("Meera", "Arjun"…). Usernames keep the `seed_` prefix and emails stay on `seed.gooddeeds.test`.
 - [x] `initials()` uses letters only: "Admin (dev)" → "AD", not "A(". A name with no letters falls back to "?".
 
 ## Done when
+
+All checked in Chrome on local data on 2026-12-27 (details in the `docs/context.md` log).
+
 - `pnpm typecheck`, `pnpm test` and `pnpm --filter @repo/web build` pass.
 - Manually, with the emulators:
   1. `pnpm admin:grant` makes an account admin and the Admin nav appears.
