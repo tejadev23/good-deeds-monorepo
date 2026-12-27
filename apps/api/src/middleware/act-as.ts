@@ -11,8 +11,9 @@ const teamId = z.uuid();
 /**
  * `X-Act-As: <team account id>` lets an admin act as one of the team's house
  * accounts. The request then runs as that account (`req.user`), with the admin
- * kept in `req.actor`. Every write made this way is logged as ACT_AS once the
- * response is sent, with its outcome. Returns an error to pass on, if any.
+ * kept in `req.actor`. Every write made this way is logged as ACT_AS with its
+ * outcome, before the response ends: serverless hosts may freeze the process
+ * right after it. Returns an error to pass on, if any.
  */
 export async function applyActAs(ctx: AppContext, req: Request, res: Response): Promise<Error | undefined> {
   const header = req.get(ACT_AS_HEADER);
@@ -32,15 +33,19 @@ export async function applyActAs(ctx: AppContext, req: Request, res: Response): 
 
   if (!READ_METHODS.has(req.method)) {
     const path = req.originalUrl.split("?")[0] ?? req.originalUrl;
-    res.on("finish", () => {
+    const end = res.end.bind(res) as (...args: unknown[]) => Response;
+    res.end = ((...args: unknown[]) => {
       logAdminAction(ctx.db, {
         actorId: admin.id,
         action: "ACT_AS",
         targetType: "USER",
         targetId: team.id,
         details: { method: req.method, path, status: res.statusCode, username: team.username },
-      }).catch((error: unknown) => ctx.logger.error({ err: error }, "failed to log ACT_AS"));
-    });
+      })
+        .catch((error: unknown) => ctx.logger.error({ err: error }, "failed to log ACT_AS"))
+        .finally(() => end(...args));
+      return res;
+    }) as typeof res.end;
   }
   return undefined;
 }
