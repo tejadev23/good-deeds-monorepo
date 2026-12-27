@@ -128,5 +128,6 @@ Full endpoint list: [docs/api.md](docs/api.md).
 - ✅ Phase 1 — API core: auth, onboarding, profiles, follows, vouches, blocks, deeds, feed, ripples, likes, saves, "I was there", comments, notifications, reports + moderation
 - ✅ Phase 2 — web app on the real API (Firebase sign-in, Cloudinary photo uploads, no demo data) — see [docs/phase-2.md](docs/phase-2.md)
 - ✅ Phase 2b — admin area and team accounts — see [docs/phase-2b.md](docs/phase-2b.md)
+- 🚧 First online version (staging) on Vercel and Neon — see [docs/deploy.md](docs/deploy.md)
 - ⏳ Phase 3 — challenges, help board, circles endpoints; Cloud setup and first deploy
 - ⏳ Phase 4 — Flutter app

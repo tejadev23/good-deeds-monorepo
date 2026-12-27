@@ -1,16 +1,6 @@
-import { createPrismaClient } from "@repo/database";
-import { pino } from "pino";
-import { createApp } from "./app";
-import { loadEnv } from "./config/env";
-import { createFirebaseVerifier } from "./lib/auth-verifier";
+import { bootstrap } from "./bootstrap";
 
-const env = loadEnv();
-const logger = pino({
-  level: env.NODE_ENV === "production" ? "info" : "debug",
-  ...(env.NODE_ENV === "development" ? { transport: { target: "pino-pretty" } } : {}),
-});
-const db = createPrismaClient(env.DATABASE_URL);
-const app = createApp({ env, db, logger, verifier: createFirebaseVerifier(env) });
+const { env, logger, db, app } = bootstrap();
 
 const server = app.listen(env.PORT, () => {
   logger.info(`API listening on http://localhost:${env.PORT}`);
