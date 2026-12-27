@@ -28,7 +28,11 @@ const envSchema = z
       env.NODE_ENV !== "production" ||
       Boolean(env.CLOUDINARY_CLOUD_NAME && env.CLOUDINARY_API_KEY && env.CLOUDINARY_API_SECRET),
     { message: "CLOUDINARY_CLOUD_NAME, CLOUDINARY_API_KEY and CLOUDINARY_API_SECRET are required in production" },
-  );
+  )
+  // The emulator accepts unsigned tokens, so anyone could sign in as anyone.
+  .refine((env) => env.NODE_ENV !== "production" || (!env.FIREBASE_AUTH_EMULATOR_HOST && !env.FIREBASE_PROJECT_ID.startsWith("demo-")), {
+    message: "Production needs a real FIREBASE_PROJECT_ID and no FIREBASE_AUTH_EMULATOR_HOST",
+  });
 
 export type Env = z.infer<typeof envSchema>;
 

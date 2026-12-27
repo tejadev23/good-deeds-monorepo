@@ -6,6 +6,7 @@
   "scripts": {
     "dev": "tsx watch --env-file-if-exists=.env src/index.ts",
     "build": "tsup",
+    "vercel-build": "pnpm --filter @repo/database generate && if [ \"$VERCEL_ENV\" = production ]; then pnpm --filter @repo/database migrate:deploy; fi && tsup --config tsup.vercel.config.ts",
     "start": "node --env-file-if-exists=.env dist/index.js",
     "typecheck": "tsc --noEmit",
     "test": "vitest run"
